@@ -1,0 +1,630 @@
+<div class="space-y-6 max-w-5xl mx-auto pb-12">
+
+  <!-- Top Breadcrumb & Page Header -->
+  <div class="app-page-header">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <a routerLink="/students" class="hover:text-blue-600 dark:hover:text-blue-400 font-medium transition-colors">
+          Enrolled Scholars
+        </a>
+        <i class="ri-arrow-right-s-line text-sm opacity-50"></i>
+        <span class="font-semibold text-slate-700 dark:text-slate-300">
+          {{ isEditing() ? 'Edit Student Profile' : 'New Scholar Enrollment' }}
+        </span>
+      </div>
+      <h1 class="app-page-title">
+        <i class="ri-graduation-cap-line text-blue-600"></i>
+        <span>{{ isEditing() ? 'Edit Student: ' + (formData['firstName'] + ' ' + formData['lastName']) : 'Enroll New Scholar' }}</span>
+      </h1>
+      <p class="app-page-subtitle">
+        {{ isEditing() ? 'Update official student records, academic grade, and guardian contact details.' : 'Fill in the official student registration record. Fields marked with * are mandatory.' }}
+      </p>
+    </div>
+
+    <!-- Top Action Controls -->
+    <div class="flex items-center gap-3">
+      <button 
+        type="button" 
+        (click)="cancel()" 
+        class="app-btn-outline"
+        [disabled]="isSaving()"
+      >
+        <i class="ri-arrow-left-line"></i>
+        <span>Back to List</span>
+      </button>
+
+      <button 
+        type="button" 
+        (click)="saveStudent()" 
+        class="app-btn-primary"
+        [disabled]="isSaving() || isLoading()"
+      >
+        @if (isSaving()) {
+          <i class="ri-loader-4-line animate-spin"></i>
+          <span>Enrolling Scholar...</span>
+        } @else {
+          <i class="ri-check-line text-base"></i>
+          <span>{{ isEditing() ? 'Update Student' : 'Enroll Student' }}</span>
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State Indicator -->
+  @if (isLoading()) {
+    <div class="app-card p-12 text-center space-y-3">
+      <i class="ri-loader-4-line animate-spin text-3xl text-blue-600 inline-block"></i>
+      <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Loading student record...</p>
+      <p class="text-xs text-slate-400">Please wait while details are fetched from server.</p>
+    </div>
+  }
+
+  <!-- Error & Validation Alerts -->
+  @if (formValidationError()) {
+    <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-sm flex items-start gap-3 shadow-xs">
+      <i class="ri-error-warning-fill text-lg flex-shrink-0 text-rose-500 mt-0.5"></i>
+      <div class="flex-1">
+        <p class="font-bold">Please correct the following issue:</p>
+        <p class="text-xs mt-0.5">{{ formValidationError() }}</p>
+      </div>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-sm flex items-start gap-3 shadow-xs">
+      <i class="ri-error-warning-line text-lg flex-shrink-0 text-rose-500"></i>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 text-sm flex items-start gap-3 shadow-xs">
+      <i class="ri-checkbox-circle-fill text-lg flex-shrink-0 text-emerald-500 mt-0.5"></i>
+      <div>
+        <p class="font-bold">Success!</p>
+        <p class="text-xs mt-0.5">{{ successMessage() }}</p>
+      </div>
+    </div>
+  }
+
+  @if (!isLoading()) {
+    <form (ngSubmit)="saveStudent()" class="space-y-6">
+
+      <!-- SECTION 1: IDENTITY & BASIC CONTACT -->
+      <div class="app-card">
+        <div class="app-card-header flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-sm">
+              <i class="ri-user-smile-line"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Scholar Identity & Primary Info</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Basic personal information and institution roll numbers</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+            Step 1 of 4
+          </span>
+        </div>
+
+        <div class="app-card-body">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            <!-- First Name -->
+            <div *ngIf="isFieldVisible('first_name')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('first_name', 'First Name') }}
+                <span *ngIf="isFieldRequired('first_name')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('first_name')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData['firstName']"
+                name="firstName"
+                [placeholder]="getFieldPlaceholder('first_name', 'e.g. Aarav')"
+                class="app-input"
+                required
+              />
+            </div>
+
+            <!-- Last Name -->
+            <div *ngIf="isFieldVisible('last_name')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('last_name', 'Last Name') }}
+                <span *ngIf="isFieldRequired('last_name')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('last_name')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData['lastName']"
+                name="lastName"
+                [placeholder]="getFieldPlaceholder('last_name', 'e.g. Sharma')"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Admission Number -->
+            <div *ngIf="isFieldVisible('admission_number')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('admission_number', 'Admission Number / Registration') }}
+                <span *ngIf="isFieldRequired('admission_number')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('admission_number')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData['admissionNumber']"
+                name="admissionNumber"
+                [placeholder]="getFieldPlaceholder('admission_number', 'e.g. ADM-2026-001')"
+                class="app-input font-mono uppercase"
+                required
+              />
+            </div>
+
+            <!-- Roll Number -->
+            <div *ngIf="isFieldVisible('roll_number')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('roll_number', 'Class Roll Number') }}
+                <span *ngIf="isFieldRequired('roll_number')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('roll_number')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData['rollNumber']"
+                name="rollNumber"
+                [placeholder]="getFieldPlaceholder('roll_number', 'e.g. 101')"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Email Address -->
+            <div *ngIf="isFieldVisible('email')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('email', 'Email Address') }}
+                <span *ngIf="isFieldRequired('email')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('email')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="email"
+                [(ngModel)]="formData['email']"
+                name="email"
+                [placeholder]="getFieldPlaceholder('email', 'scholar@campus.edu')"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Phone Number -->
+            <div *ngIf="isFieldVisible('phone_number')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('phone_number', 'Phone Number') }}
+                <span *ngIf="isFieldRequired('phone_number')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('phone_number')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="tel"
+                [(ngModel)]="formData['phoneNumber']"
+                name="phoneNumber"
+                [placeholder]="getFieldPlaceholder('phone_number', '+91 98765 43210')"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Gender -->
+            <div *ngIf="isFieldVisible('gender')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('gender', 'Gender') }}
+                <span *ngIf="isFieldRequired('gender')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('gender')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <select [(ngModel)]="formData['gender']" name="gender" class="app-input cursor-pointer">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: CLASS & ACADEMIC PLACEMENT -->
+      <div class="app-card">
+        <div class="app-card-header flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm">
+              <i class="ri-book-read-line"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Academic Placement & Grade</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Class level, section, admission date, and enrollment state</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+            Step 2 of 4
+          </span>
+        </div>
+
+        <div class="app-card-body">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            <!-- Grade / Class Level -->
+            <div *ngIf="isFieldVisible('grade_level')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('grade_level', 'Class / Grade Level') }}
+                <span *ngIf="isFieldRequired('grade_level')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('grade_level')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData['gradeLevel']"
+                name="gradeLevel"
+                [placeholder]="getFieldPlaceholder('grade_level', 'e.g. Class 10, Grade 8, B.Tech 1st Year')"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Section -->
+            <div *ngIf="isFieldVisible('section')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('section', 'Section / Batch') }}
+                <span *ngIf="isFieldRequired('section')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('section')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData['section']"
+                name="section"
+                [placeholder]="getFieldPlaceholder('section', 'e.g. Section A, Batch 2026')"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Date of Admission -->
+            <div *ngIf="isFieldVisible('date_of_admission')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('date_of_admission', 'Date of Admission') }}
+                <span *ngIf="isFieldRequired('date_of_admission')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('date_of_admission')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="date"
+                [(ngModel)]="formData['dateOfAdmission']"
+                name="dateOfAdmission"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Enrollment Status -->
+            <div *ngIf="isFieldVisible('status')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('status', 'Enrollment Status') }}
+              </label>
+              <select [(ngModel)]="formData['status']" name="status" class="app-input cursor-pointer">
+                <option value="ACTIVE">Active Scholar</option>
+                <option value="PROBATION">On Academic Probation</option>
+                <option value="ALUMNI">Graduated / Alumni</option>
+                <option value="INACTIVE">Withdrawn / Inactive</option>
+              </select>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: PARENT & GUARDIAN CONTACT -->
+      <div class="app-card">
+        <div class="app-card-header flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-sm">
+              <i class="ri-parent-line"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Parent & Guardian Information</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Emergency parent contact and authorized relationship</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+            Step 3 of 4
+          </span>
+        </div>
+
+        <div class="app-card-body">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            <!-- Guardian Full Name -->
+            <div *ngIf="isFieldVisible('guardian_name')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('guardian_name', 'Guardian Full Name') }}
+                <span *ngIf="isFieldRequired('guardian_name')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('guardian_name')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="formData['guardianName']"
+                name="guardianName"
+                [placeholder]="getFieldPlaceholder('guardian_name', 'e.g. Ramesh Sharma')"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Guardian Phone -->
+            <div *ngIf="isFieldVisible('guardian_phone')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('guardian_phone', 'Guardian Phone Number') }}
+                <span *ngIf="isFieldRequired('guardian_phone')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('guardian_phone')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="tel"
+                [(ngModel)]="formData['guardianPhone']"
+                name="guardianPhone"
+                [placeholder]="getFieldPlaceholder('guardian_phone', '+91 98111 22334')"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Guardian Relation -->
+            <div *ngIf="isFieldVisible('guardian_relation')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('guardian_relation', 'Relationship to Student') }}
+                <span *ngIf="isFieldRequired('guardian_relation')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('guardian_relation')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <select [(ngModel)]="formData['guardianRelation']" name="guardianRelation" class="app-input cursor-pointer">
+                <option value="Father">Father</option>
+                <option value="Mother">Mother</option>
+                <option value="Guardian">Legal Guardian</option>
+                <option value="Other">Other Relative</option>
+              </select>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: PERSONAL & RESIDENTIAL DETAILS -->
+      <div class="app-card">
+        <div class="app-card-header flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold text-sm">
+              <i class="ri-home-4-line"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Medical & Residential Records</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Date of birth, blood group, and residential address</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+            Step 4 of 4
+          </span>
+        </div>
+
+        <div class="app-card-body">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            <!-- Date of Birth -->
+            <div *ngIf="isFieldVisible('date_of_birth')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('date_of_birth', 'Date of Birth') }}
+                <span *ngIf="isFieldRequired('date_of_birth')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('date_of_birth')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="date"
+                [(ngModel)]="formData['dateOfBirth']"
+                name="dateOfBirth"
+                class="app-input"
+              />
+            </div>
+
+            <!-- Blood Group -->
+            <div *ngIf="isFieldVisible('blood_group')" class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('blood_group', 'Blood Group') }}
+                <span *ngIf="isFieldRequired('blood_group')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('blood_group')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <select [(ngModel)]="formData['bloodGroup']" name="bloodGroup" class="app-input cursor-pointer">
+                <option value="">Select Blood Group</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </select>
+            </div>
+
+            <!-- Residential Address (Full Width) -->
+            <div *ngIf="isFieldVisible('address')" class="col-span-1 md:col-span-2 lg:col-span-3 space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ getFieldLabel('address', 'Permanent / Residential Address') }}
+                <span *ngIf="isFieldRequired('address')" class="text-rose-500 font-bold">*</span>
+                <span *ngIf="!isFieldRequired('address')" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <textarea
+                [(ngModel)]="formData['address']"
+                name="address"
+                rows="3"
+                [placeholder]="getFieldPlaceholder('address', 'Complete student residential address, postal code, city...')"
+                class="app-input resize-none"
+              ></textarea>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 5: DYNAMIC CUSTOM ATTRIBUTES (IF CONFIGURED) -->
+      @if (customConfigs().length > 0) {
+        <div class="app-card">
+          <div class="app-card-header flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-sm">
+                <i class="ri-settings-4-line"></i>
+              </div>
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Custom Institutional Attributes</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Configured specifically for your campus under Form Setup</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/60 dark:text-purple-300">
+              Tenant Extension
+            </span>
+          </div>
+
+          <div class="app-card-body">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              @for (field of customConfigs(); track field.id) {
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {{ field.fieldLabel }}
+                    <span *ngIf="field.isRequired" class="text-rose-500 font-bold">*</span>
+                    <span *ngIf="!field.isRequired" class="text-[10px] text-slate-400 font-normal">(Optional)</span>
+                  </label>
+
+                  <!-- Text, Email, Phone Input -->
+                  @if (field.fieldType === 'text' || field.fieldType === 'email' || field.fieldType === 'phone') {
+                    <input
+                      type="text"
+                      [(ngModel)]="customData[field.fieldKey]"
+                      [name]="'custom_' + field.fieldKey"
+                      [placeholder]="field.placeholder || ('Enter ' + field.fieldLabel)"
+                      class="app-input"
+                    />
+                  }
+
+                  <!-- Number Input -->
+                  @else if (field.fieldType === 'number') {
+                    <input
+                      type="number"
+                      [(ngModel)]="customData[field.fieldKey]"
+                      [name]="'custom_' + field.fieldKey"
+                      [placeholder]="field.placeholder || '0'"
+                      class="app-input"
+                    />
+                  }
+
+                  <!-- Date Input -->
+                  @else if (field.fieldType === 'date') {
+                    <input
+                      type="date"
+                      [(ngModel)]="customData[field.fieldKey]"
+                      [name]="'custom_' + field.fieldKey"
+                      class="app-input"
+                    />
+                  }
+
+                  <!-- Select Dropdown -->
+                  @else if (field.fieldType === 'select') {
+                    <select
+                      [(ngModel)]="customData[field.fieldKey]"
+                      [name]="'custom_' + field.fieldKey"
+                      class="app-input cursor-pointer"
+                    >
+                      <option value="">Select {{ field.fieldLabel }}</option>
+                      @for (opt of field.options; track opt) {
+                        <option [value]="opt">{{ opt }}</option>
+                      }
+                    </select>
+                  }
+
+                  <!-- Textarea -->
+                  @else if (field.fieldType === 'textarea') {
+                    <textarea
+                      rows="2"
+                      [(ngModel)]="customData[field.fieldKey]"
+                      [name]="'custom_' + field.fieldKey"
+                      [placeholder]="field.placeholder || ('Enter ' + field.fieldLabel)"
+                      class="app-input resize-none"
+                    ></textarea>
+                  }
+
+                  <!-- Checkbox / Toggle -->
+                  @else if (field.fieldType === 'checkbox') {
+                    <div class="flex items-center gap-2 pt-2">
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="customData[field.fieldKey]"
+                        [name]="'custom_' + field.fieldKey"
+                        class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-700 cursor-pointer"
+                      />
+                      <span class="text-xs text-slate-600 dark:text-slate-400">Yes / Enabled</span>
+                    </div>
+                  }
+
+                  <!-- Image / Photo (Upload) -->
+                  @else if (field.fieldType === 'image') {
+                    <div class="space-y-2">
+                      <div class="flex items-center gap-3">
+                        <div *ngIf="customData[field.fieldKey]" class="relative w-16 h-16 rounded-xl overflow-hidden border-2 border-blue-500 shadow-sm flex-shrink-0 group">
+                          <img [src]="customData[field.fieldKey]" [alt]="field.fieldLabel" class="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            (click)="removeCustomImage(field.fieldKey)"
+                            class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
+                            title="Remove Photo">
+                            <i class="ri-delete-bin-line text-lg"></i>
+                          </button>
+                        </div>
+                        <div class="flex-1">
+                          <label class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-400 bg-slate-50 dark:bg-slate-900/40 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors w-full">
+                            <i class="ri-image-add-line text-lg text-blue-600 dark:text-blue-400"></i>
+                            <span class="truncate">{{ customData[field.fieldKey] ? 'Replace Photo...' : (field.placeholder || 'Choose Image File...') }}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              class="hidden"
+                              (change)="onCustomImageSelect($event, field.fieldKey)"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                      <p *ngIf="field.helpText" class="text-[10px] text-slate-500">{{ field.helpText }}</p>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- BOTTOM ACTION BAR -->
+      <div class="app-card p-4 flex flex-col sm:flex-row items-center justify-between gap-3 sticky bottom-4 shadow-xl backdrop-blur-md bg-white/90 dark:bg-[#131d2e]/90 border border-slate-200 dark:border-slate-800">
+        <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+          <i class="ri-shield-check-line text-blue-600 text-base"></i>
+          <span>Official student records are protected by institution privacy policies.</span>
+        </div>
+
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <button
+            type="button"
+            (click)="cancel()"
+            class="app-btn-outline flex-1 sm:flex-initial"
+            [disabled]="isSaving()"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="app-btn-primary flex-1 sm:flex-initial"
+            [disabled]="isSaving() || isLoading()"
+          >
+            @if (isSaving()) {
+              <i class="ri-loader-4-line animate-spin"></i>
+              <span>Enrolling...</span>
+            } @else {
+              <i class="ri-check-line text-base"></i>
+              <span>{{ isEditing() ? 'Save Changes' : 'Confirm Enrollment' }}</span>
+            }
+          </button>
+        </div>
+      </div>
+
+    </form>
+  }
+
+</div>

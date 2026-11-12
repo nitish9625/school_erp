@@ -1,0 +1,1064 @@
+<div class="space-y-6">
+
+  <!-- Floating Toast Notifications for Import & Table Operations -->
+  <div
+    *ngIf="importToast()"
+    class="fixed top-5 right-5 z-50 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3.5 rounded-2xl shadow-xl animate-fade-in"
+  >
+    <i class="ri-checkbox-circle-fill text-xl"></i>
+    <span class="font-medium text-xs">{{ importToast() }}</span>
+  </div>
+
+  <div
+    *ngIf="importError()"
+    class="fixed top-5 right-5 z-50 flex items-center gap-3 bg-rose-600 text-white px-5 py-3.5 rounded-2xl shadow-xl animate-fade-in"
+  >
+    <i class="ri-error-warning-fill text-xl"></i>
+    <span class="font-medium text-xs">{{ importError() }}</span>
+  </div>
+
+  <!-- ─── 1. Page Header & Breadcrumb ──────────────────────────────────────── -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <div *ngIf="breadcrumb" class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+        <span>{{ breadcrumb }}</span>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white font-['Outfit']">
+        {{ title }}
+      </h1>
+      <p *ngIf="subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        {{ subtitle }}
+      </p>
+    </div>
+
+    <!-- Help Button / Top Actions -->
+    <div class="flex items-center gap-3">
+      <button
+        *ngIf="showHelp"
+        type="button"
+        (click)="helpClick.emit()"
+        class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 text-xs font-semibold hover:bg-blue-100/60 dark:hover:bg-blue-900/40 transition-colors cursor-pointer shadow-xs"
+      >
+        <i class="ri-information-line text-sm"></i>
+        <span>{{ helpText }}</span>
+      </button>
+
+      <ng-content select="[headerExtra]"></ng-content>
+    </div>
+  </div>
+
+  <!-- ─── 2. Metric Stat Cards Row ─────────────────────────────────────────── -->
+  <div *ngIf="displayedStatCards().length > 0" class="app-card p-5">
+    <h2 class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-3.5">
+      {{ overviewTitle || title + ' overview' }}
+    </h2>
+    <div
+      class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"
+      [ngClass]="displayedStatCards().length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'"
+    >
+      <div
+        *ngFor="let stat of displayedStatCards(); trackBy: trackByStatLabel"
+        class="bg-slate-50/70 dark:bg-slate-800/40 rounded-xl p-3.5 border border-slate-200/80 dark:border-slate-800 transition-all hover:bg-white dark:hover:bg-slate-800"
+        [ngClass]="getStatAccentClass(stat.color)"
+      >
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          {{ stat.label }}
+        </span>
+        <div class="mt-1 text-2xl font-bold font-['Outfit'] text-slate-900 dark:text-white">
+          {{ stat.value }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 3. Unified Table Container Card ───────────────────────────────────── -->
+  <div class="app-card overflow-hidden">
+
+    <!-- Top Projection Slot for Sub-Navigation Tabs, etc. -->
+    <ng-content select="[tableTop]"></ng-content>
+    
+    <!-- Top Control Bar: Search + Primary Action Buttons -->
+    <div class="p-4 space-y-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      
+      <!-- Search Input Wrapper -->
+      <div *ngIf="effectiveShow('showSearch')" class="relative w-full sm:w-56 md:w-64 flex-shrink-0">
+        <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input
+          type="text"
+          [value]="searchQuery()"
+          (input)="onSearch($any($event.target).value)"
+          [placeholder]="searchPlaceholder"
+          class="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
+        />
+        <button
+          *ngIf="searchQuery()"
+          (click)="clearSearch()"
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+          title="Clear search"
+        >
+          <i class="ri-close-circle-fill text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Action Buttons Row -->
+      <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap justify-start sm:justify-end overflow-x-auto pb-0.5 sm:overflow-visible">
+
+        <!-- Primary Add Button (Permission & Visibility Aware) -->
+        <button
+          *ngIf="effectiveShowAddButton()"
+          type="button"
+          (click)="onAddButtonClick()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-sm shadow-blue-500/20 active:scale-98 cursor-pointer flex-shrink-0"
+        >
+          <i class="ri-add-line text-sm font-bold"></i>
+          <span>{{ cleanAddButtonLabel() }}</span>
+        </button>
+
+        <!-- Views Dropdown Button -->
+        <div *ngIf="effectiveShow('showViews')" class="relative flex-shrink-0">
+          <button
+            type="button"
+            (click)="toggleDropdown('views', $event)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <i class="ri-eye-line text-slate-500"></i>
+            <span>Views <span class="text-slate-400 font-normal">· {{ viewModeLabel() }}</span></span>
+            <i class="ri-arrow-down-s-line text-slate-400 text-xs"></i>
+          </button>
+
+          <!-- Views Menu -->
+          <div
+            *ngIf="activeDropdown() === 'views'"
+            class="absolute right-0 mt-1.5 w-44 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-30 animate-fade-in"
+          >
+            <button
+              (click)="setViewMode('default')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors"
+              [class.bg-blue-50]="viewMode() === 'default'"
+              [class.dark:bg-blue-950/40]="viewMode() === 'default'"
+              [class.text-blue-600]="viewMode() === 'default'"
+              [class.dark:text-blue-400]="viewMode() === 'default'"
+            >
+              <div class="flex items-center gap-2">
+                <i class="ri-table-line text-sm"></i>
+                <span>Default View</span>
+              </div>
+              <i *ngIf="viewMode() === 'default'" class="ri-check-line text-sm"></i>
+            </button>
+            <button
+              (click)="setViewMode('compact')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors"
+              [class.bg-blue-50]="viewMode() === 'compact'"
+              [class.dark:bg-blue-950/40]="viewMode() === 'compact'"
+              [class.text-blue-600]="viewMode() === 'compact'"
+              [class.dark:text-blue-400]="viewMode() === 'compact'"
+            >
+              <div class="flex items-center gap-2">
+                <i class="ri-equalizer-line text-sm"></i>
+                <span>Compact View</span>
+              </div>
+              <i *ngIf="viewMode() === 'compact'" class="ri-check-line text-sm"></i>
+            </button>
+            <button
+              (click)="setViewMode('grid')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors"
+              [class.bg-blue-50]="viewMode() === 'grid'"
+              [class.dark:bg-blue-950/40]="viewMode() === 'grid'"
+              [class.text-blue-600]="viewMode() === 'grid'"
+              [class.dark:text-blue-400]="viewMode() === 'grid'"
+            >
+              <div class="flex items-center gap-2">
+                <i class="ri-grid-line text-sm"></i>
+                <span>Cards / Grid</span>
+              </div>
+              <i *ngIf="viewMode() === 'grid'" class="ri-check-line text-sm"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Columns Toggle Dropdown -->
+        <div *ngIf="effectiveShow('showColumnsToggle')" class="relative flex-shrink-0">
+          <button
+            type="button"
+            (click)="toggleDropdown('columns', $event)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-blue-200 dark:border-blue-800/80 bg-blue-50/50 dark:bg-blue-950/40 hover:bg-blue-100/60 text-blue-600 dark:text-blue-400 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <i class="ri-layout-column-line"></i>
+            <span>Columns</span>
+          </button>
+
+          <!-- Columns Visibility Menu -->
+          <div
+            *ngIf="activeDropdown() === 'columns'"
+            class="absolute right-0 mt-1.5 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-2 z-30 animate-fade-in"
+          >
+            <div class="flex items-center justify-between px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span>Toggle Columns</span>
+              <div class="flex items-center gap-2">
+                <button (click)="selectAllColumns()" class="text-blue-600 hover:underline">All</button>
+                <span>·</span>
+                <button (click)="resetDefaultColumns()" class="text-slate-500 hover:underline">Reset</button>
+              </div>
+            </div>
+            <div class="max-h-60 overflow-y-auto py-1 space-y-0.5">
+              <label
+                *ngFor="let col of columns"
+                class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer text-xs text-slate-700 dark:text-slate-300"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="columnVisibility()[col.key] !== false"
+                  (change)="toggleColumnVisibility(col.key, $event)"
+                  class="rounded border-slate-300 text-blue-600 focus:ring-blue-500/20"
+                />
+                <span>{{ col.header }}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reports Button -->
+        <div *ngIf="effectiveShowReports()" class="relative flex-shrink-0">
+          <button
+            type="button"
+            (click)="toggleDropdown('reports', $event)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer flex-shrink-0"
+          >
+            <i class="ri-bar-chart-2-line text-slate-500"></i>
+            <span>Reports</span>
+            <i class="ri-arrow-down-s-line text-slate-400 text-xs"></i>
+          </button>
+
+          <div
+            *ngIf="activeDropdown() === 'reports'"
+            class="absolute right-0 mt-1.5 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-30 animate-fade-in"
+          >
+            <button
+              (click)="openReportModal()"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-file-chart-line text-blue-600 text-sm"></i>
+              <span>Data Summary Report</span>
+            </button>
+            <button
+              (click)="onExport('csv')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-download-cloud-line text-emerald-600 text-sm"></i>
+              <span>Download Report (CSV)</span>
+            </button>
+            <button
+              (click)="onExport('print')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-printer-line text-slate-600 text-sm"></i>
+              <span>Print Full Report</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Export Dropdown -->
+        <div *ngIf="effectiveShowExport()" class="relative flex-shrink-0">
+          <button
+            type="button"
+            (click)="toggleDropdown('export', $event)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <i class="ri-download-2-line text-slate-500"></i>
+            <span>Export</span>
+            <i class="ri-arrow-down-s-line text-slate-400 text-xs"></i>
+          </button>
+
+          <div
+            *ngIf="activeDropdown() === 'export'"
+            class="absolute right-0 mt-1.5 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-30 animate-fade-in"
+          >
+            <button
+              (click)="onExport('csv')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-file-excel-2-line text-emerald-600 text-sm"></i>
+              <span>Export as CSV</span>
+            </button>
+            <button
+              (click)="onExport('json')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-code-s-slash-line text-blue-600 text-sm"></i>
+              <span>Export as JSON</span>
+            </button>
+            <button
+              (click)="onExport('print')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-printer-line text-slate-600 text-sm"></i>
+              <span>Print View</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Import Dropdown & Hidden Input -->
+        <div *ngIf="effectiveShowImport()" class="relative flex-shrink-0">
+          <button
+            type="button"
+            (click)="toggleDropdown('import', $event)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer flex-shrink-0"
+          >
+            <i class="ri-upload-2-line text-slate-500"></i>
+            <span>Import</span>
+            <i class="ri-arrow-down-s-line text-slate-400 text-xs"></i>
+          </button>
+
+          <div
+            *ngIf="activeDropdown() === 'import'"
+            class="absolute right-0 mt-1.5 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-30 animate-fade-in"
+          >
+            <button
+              (click)="triggerFileInput('csv')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-file-excel-2-line text-emerald-600 text-sm"></i>
+              <span>Import from CSV</span>
+            </button>
+            <button
+              (click)="triggerFileInput('json')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-code-s-slash-line text-blue-600 text-sm"></i>
+              <span>Import from JSON</span>
+            </button>
+            <button
+              (click)="downloadSampleTemplate()"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer border-t border-slate-100 dark:border-slate-800 mt-1"
+            >
+              <i class="ri-download-line text-slate-500 text-sm"></i>
+              <span>Sample Template (CSV)</span>
+            </button>
+          </div>
+
+          <input
+            #importFileInput
+            type="file"
+            accept=".csv,.json"
+            class="hidden"
+            (change)="handleFileSelect($event)"
+          />
+        </div>
+
+        <!-- Quick Print Icon Button -->
+        <button
+          *ngIf="effectiveShowPrint()"
+          type="button"
+          (click)="onExport('print')"
+          class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer flex-shrink-0"
+          title="Print View"
+        >
+          <i class="ri-printer-line text-sm"></i>
+        </button>
+
+        <!-- Refresh Button -->
+        <button
+          *ngIf="effectiveShow('showRefresh')"
+          type="button"
+          (click)="onRefreshClick()"
+          class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer flex-shrink-0"
+          [class.animate-spin]="isRefreshing()"
+          title="Refresh Data"
+        >
+          <i class="ri-refresh-line text-sm"></i>
+        </button>
+
+        <!-- More Options Icon Button -->
+        <div *ngIf="effectiveShow('showMoreOptions')" class="relative flex-shrink-0">
+          <button
+            type="button"
+            (click)="toggleDropdown('moreActions', $event)"
+            class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+            title="More Options"
+          >
+            <i class="ri-more-2-line text-sm"></i>
+          </button>
+
+          <div
+            *ngIf="activeDropdown() === 'moreActions'"
+            class="absolute right-0 mt-1.5 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-30 animate-fade-in"
+          >
+            <button
+              (click)="clearSelection()"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-checkbox-blank-line text-xs text-slate-500"></i>
+              <span>Clear Selection</span>
+            </button>
+            <button
+              (click)="resetAllFilters()"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-filter-off-line text-xs text-slate-500"></i>
+              <span>Reset All Filters</span>
+            </button>
+            <button
+              (click)="setViewMode(viewMode() === 'compact' ? 'default' : 'compact')"
+              class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+            >
+              <i class="ri-equalizer-line text-xs text-slate-500"></i>
+              <span>Toggle Compact Mode</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Secondary Filter Pills Row -->
+    <div
+      *ngIf="effectiveShow('showArchivedFilter') || effectiveShow('showVisibilityFilter') || customFilterConfigs.length > 0"
+      class="flex items-center gap-2.5 flex-wrap pt-2 border-t border-slate-100 dark:border-slate-800"
+    >
+      
+      <!-- Archived Filter Pill Dropdown -->
+      <div *ngIf="effectiveShow('showArchivedFilter')" class="relative">
+        <button
+          type="button"
+          (click)="toggleDropdown('archivedFilter', $event)"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">ARCHIVED</span>
+          <span class="font-semibold text-slate-900 dark:text-white">
+            {{ archivedFilter() === 'hide' ? 'Hide Archived' : archivedFilter() === 'show' ? 'Show Archived' : 'Archived Only' }}
+          </span>
+          <i class="ri-arrow-down-s-line text-slate-400 text-xs"></i>
+        </button>
+
+        <div
+          *ngIf="activeDropdown() === 'archivedFilter'"
+          class="absolute left-0 mt-1 w-40 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1 z-30 animate-fade-in"
+        >
+          <button
+            (click)="setArchivedFilter('hide')"
+            class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            [class.text-blue-600]="archivedFilter() === 'hide'"
+          >
+            Hide Archived
+          </button>
+          <button
+            (click)="setArchivedFilter('show')"
+            class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            [class.text-blue-600]="archivedFilter() === 'show'"
+          >
+            Show All
+          </button>
+          <button
+            (click)="setArchivedFilter('only')"
+            class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            [class.text-blue-600]="archivedFilter() === 'only'"
+          >
+            Archived Only
+          </button>
+        </div>
+      </div>
+
+      <!-- Visibility Filter Pill Dropdown -->
+      <div *ngIf="effectiveShow('showVisibilityFilter')" class="relative">
+        <button
+          type="button"
+          (click)="toggleDropdown('visibilityFilter', $event)"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">VISIBILITY</span>
+          <span class="font-semibold text-slate-900 dark:text-white">
+            {{ visibilityFilter() === 'active' ? 'Active View' : visibilityFilter() === 'inactive' ? 'Inactive View' : 'All View' }}
+          </span>
+          <i class="ri-arrow-down-s-line text-slate-400 text-xs"></i>
+        </button>
+
+        <div
+          *ngIf="activeDropdown() === 'visibilityFilter'"
+          class="absolute left-0 mt-1 w-36 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1 z-30 animate-fade-in"
+        >
+          <button
+            (click)="setVisibilityFilter('active')"
+            class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            [class.text-blue-600]="visibilityFilter() === 'active'"
+          >
+            Active View
+          </button>
+          <button
+            (click)="setVisibilityFilter('inactive')"
+            class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            [class.text-blue-600]="visibilityFilter() === 'inactive'"
+          >
+            Inactive View
+          </button>
+          <button
+            (click)="setVisibilityFilter('all')"
+            class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            [class.text-blue-600]="visibilityFilter() === 'all'"
+          >
+            All View
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Filter Dropdowns -->
+      <ng-container *ngFor="let filter of customFilterConfigs">
+        <div class="relative">
+          <button
+            type="button"
+            (click)="toggleDropdown(filter.key, $event)"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ filter.label }}</span>
+            <span class="font-semibold text-slate-900 dark:text-white">
+              {{ filter.options[0]?.label }}
+            </span>
+            <i class="ri-arrow-down-s-line text-slate-400 text-xs"></i>
+          </button>
+        </div>
+      </ng-container>
+
+      <ng-content select="[customFilters]"></ng-content>
+    </div>
+
+  </div>
+
+  <!-- ─── 4. Table Shell (When View Mode is 'default' or 'compact') ─────────── -->
+  <div *ngIf="viewMode() !== 'grid'" class="overflow-x-auto min-h-[220px] border-t border-slate-200 dark:border-slate-800">
+    <table class="w-full text-left border-collapse" [class.text-xs]="viewMode() === 'compact'">
+      
+      <!-- Thead -->
+      <thead class="bg-slate-50/75 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">
+        <tr>
+          <!-- Master Selection Checkbox -->
+          <th *ngIf="selectable" class="px-4 w-10" [class.py-2]="viewMode() === 'compact'" [class.py-3]="viewMode() !== 'compact'">
+            <input
+              type="checkbox"
+              [checked]="isAllSelected()"
+              [indeterminate]="isSomeSelected()"
+              (change)="toggleSelectAll()"
+              class="rounded border-slate-300 text-blue-600 focus:ring-blue-500/20 cursor-pointer"
+            />
+          </th>
+
+          <!-- Dynamic Columns -->
+          <th
+            *ngFor="let col of visibleColumns()"
+            (click)="toggleSort(col.key, col)"
+            [class.cursor-pointer]="col.sortable !== false"
+            [class.select-none]="col.sortable !== false"
+            [class.text-center]="col.align === 'center'"
+            [class.text-right]="col.align === 'right'"
+            [style.width]="col.width || 'auto'"
+            class="app-table-th group"
+            [class.py-2]="viewMode() === 'compact'"
+          >
+            <div class="inline-flex items-center gap-1.5">
+              <span>{{ col.header }}</span>
+              <span *ngIf="col.sortable !== false" class="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200">
+                <i *ngIf="sortKey() === col.key && sortDirection() === 'asc'" class="ri-arrow-up-line text-blue-600"></i>
+                <i *ngIf="sortKey() === col.key && sortDirection() === 'desc'" class="ri-arrow-down-line text-blue-600"></i>
+                <i *ngIf="sortKey() !== col.key" class="ri-arrow-up-down-line text-[11px] opacity-40 group-hover:opacity-100"></i>
+              </span>
+            </div>
+          </th>
+
+          <!-- Actions Header -->
+          <th *ngIf="rowActions.length > 0" class="app-table-th text-right w-16" [class.py-2]="viewMode() === 'compact'"></th>
+        </tr>
+      </thead>
+
+      <!-- Tbody -->
+      <tbody class="app-table-tbody">
+
+        <!-- Empty State -->
+        <tr *ngIf="paginatedData().length === 0">
+          <td [attr.colspan]="visibleColumns().length + (selectable ? 1 : 0) + (rowActions.length > 0 ? 1 : 0)" class="py-12 text-center">
+            <div class="flex flex-col items-center justify-center gap-2">
+              <i class="ri-inbox-line text-3xl text-slate-300 dark:text-slate-600"></i>
+              <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">No records found</p>
+              <p class="text-[11px] text-slate-400">
+                {{ searchQuery() ? 'Try adjusting your search or active filter settings.' : 'Get started by creating your first entry.' }}
+              </p>
+              <button
+                *ngIf="effectiveShowAddButton()"
+                type="button"
+                (click)="onAddButtonClick()"
+                class="mt-2 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+              >
+                + {{ cleanAddButtonLabel() }}
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <!-- Data Rows -->
+        <tr
+          *ngFor="let row of paginatedData()"
+          class="app-table-tr"
+          [class.bg-blue-50/40]="isRowSelected(row)"
+          [class.dark:bg-blue-950/20]="isRowSelected(row)"
+        >
+          <!-- Row Checkbox -->
+          <td *ngIf="selectable" class="px-4 w-10" [class.py-2]="viewMode() === 'compact'" [class.py-3.5]="viewMode() !== 'compact'">
+            <input
+              type="checkbox"
+              [checked]="isRowSelected(row)"
+              (change)="toggleSelectRow(row, $event)"
+              class="rounded border-slate-300 text-blue-600 focus:ring-blue-500/20 cursor-pointer"
+            />
+          </td>
+
+          <!-- Dynamic Cells -->
+          <td
+            *ngFor="let col of visibleColumns()"
+            [class.text-center]="col.align === 'center'"
+            [class.text-right]="col.align === 'right'"
+            class="app-table-td"
+            [class.py-2]="viewMode() === 'compact'"
+          >
+            <!-- Badge Type -->
+            <ng-container *ngIf="col.type === 'badge'">
+              <span [class]="getBadgeClass(col, row[col.key])">
+                {{ formatCellValue(col, row) }}
+              </span>
+            </ng-container>
+
+            <!-- Date Type -->
+            <ng-container *ngIf="col.type === 'date'">
+              <span class="text-slate-600 dark:text-slate-300">
+                {{ formatCellValue(col, row) }}
+              </span>
+            </ng-container>
+
+            <!-- Boolean Type -->
+            <ng-container *ngIf="col.type === 'boolean'">
+              <i *ngIf="row[col.key]" class="ri-checkbox-circle-fill text-emerald-500 text-base"></i>
+              <i *ngIf="!row[col.key]" class="ri-close-circle-line text-slate-400 text-base"></i>
+            </ng-container>
+
+            <!-- Text / Default Type -->
+            <ng-container *ngIf="!col.type || col.type === 'text'">
+              <div class="flex items-center gap-2.5" [class.justify-center]="col.align === 'center'" [class.justify-end]="col.align === 'right'">
+                <div *ngIf="col.iconFormatter" class="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-900/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm shrink-0">
+                  <i [class]="col.iconFormatter(row[col.key], row)"></i>
+                </div>
+                <div>
+                  <span class="font-medium text-slate-800 dark:text-slate-200">
+                    {{ formatCellValue(col, row) }}
+                  </span>
+                  <div *ngIf="col.subFormatter" class="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                    {{ col.subFormatter(row[col.key], row) }}
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+          </td>
+
+          <!-- Actions Dropdown Cell -->
+          <td *ngIf="rowActions.length > 0" class="app-table-td text-right w-20" [class.py-2]="viewMode() === 'compact'">
+            <div class="inline-flex items-center justify-end gap-1">
+              <!-- Quick First Action Shortcut -->
+              <button
+                *ngIf="rowActions[0]"
+                type="button"
+                (click)="onRowAction(rowActions[0], row, $event)"
+                [title]="rowActions[0].label"
+                class="p-1 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition-colors cursor-pointer"
+              >
+                <i [class]="(rowActions[0].icon || 'ri-edit-line') + ' text-base'"></i>
+              </button>
+
+              <div class="relative inline-block text-left">
+                <button
+                  type="button"
+                  (click)="toggleDropdown('row_' + row[rowIdKey], $event)"
+                  class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <i class="ri-more-2-line text-base"></i>
+                </button>
+
+              <!-- Row Actions Popup -->
+              <div
+                *ngIf="activeDropdown() === 'row_' + row[rowIdKey]"
+                class="absolute right-0 mt-1 w-44 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-30 animate-fade-in"
+              >
+                <ng-container *ngFor="let act of rowActions">
+                  <button
+                    *ngIf="!act.visible || act.visible(row)"
+                    type="button"
+                    (click)="onRowAction(act, row, $event)"
+                    class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-2 cursor-pointer transition-colors"
+                    [class.text-rose-600]="act.danger"
+                    [class.hover:bg-rose-50]="act.danger"
+                    [class.dark:hover:bg-rose-950/30]="act.danger"
+                    [class.text-slate-700]="!act.danger"
+                    [class.dark:text-slate-200]="!act.danger"
+                    [class.hover:bg-slate-50]="!act.danger"
+                    [class.dark:hover:bg-slate-800]="!act.danger"
+                  >
+                    <i *ngIf="act.icon" [class]="act.icon + ' text-sm'"></i>
+                    <span>{{ act.label }}</span>
+                  </button>
+                  <div *ngIf="act.divider" class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+        </td>
+
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ─── 4b. Cards / Grid View (When View Mode is 'grid') ───────────────────── -->
+  <div *ngIf="viewMode() === 'grid'" class="p-4 border-t border-slate-200 dark:border-slate-800">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div
+        *ngFor="let row of paginatedData()"
+        class="app-card p-4 flex flex-col justify-between hover:shadow-md transition-shadow relative"
+        [class.ring-2]="isRowSelected(row)"
+        [class.ring-blue-600]="isRowSelected(row)"
+      >
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2.5">
+              <input
+                *ngIf="selectable"
+                type="checkbox"
+                [checked]="isRowSelected(row)"
+                (change)="toggleSelectRow(row, $event)"
+                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500/20 cursor-pointer"
+              />
+              <div class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-bold">
+                <i class="ri-file-list-line"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-slate-900 dark:text-white">
+                  {{ formatCellValue(visibleColumns()[0], row) }}
+                </div>
+                <div *ngIf="visibleColumns()[1]" class="text-xs text-slate-400">
+                  {{ formatCellValue(visibleColumns()[1], row) }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Actions Dropdown -->
+            <div *ngIf="rowActions.length > 0" class="relative">
+              <button
+                type="button"
+                (click)="toggleDropdown('grid_row_' + row[rowIdKey], $event)"
+                class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+              >
+                <i class="ri-more-2-line text-base"></i>
+              </button>
+
+              <div
+                *ngIf="activeDropdown() === 'grid_row_' + row[rowIdKey]"
+                class="absolute right-0 mt-1 w-44 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-30 animate-fade-in"
+              >
+                <ng-container *ngFor="let act of rowActions">
+                  <button
+                    *ngIf="!act.visible || act.visible(row)"
+                    type="button"
+                    (click)="onRowAction(act, row, $event)"
+                    class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-2 cursor-pointer"
+                    [class.text-rose-600]="act.danger"
+                    [class.hover:bg-rose-50]="act.danger"
+                    [class.text-slate-700]="!act.danger"
+                    [class.dark:text-slate-200]="!act.danger"
+                    [class.hover:bg-slate-50]="!act.danger"
+                    [class.dark:hover:bg-slate-800]="!act.danger"
+                  >
+                    <i *ngIf="act.icon" [class]="act.icon + ' text-sm'"></i>
+                    <span>{{ act.label }}</span>
+                  </button>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Meta Attributes -->
+          <div class="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <div *ngFor="let col of visibleColumns().slice(2)" class="flex items-center justify-between py-0.5">
+              <span class="text-slate-400 text-[11px] font-semibold uppercase">{{ col.header }}:</span>
+              <span *ngIf="col.type === 'badge'" [class]="getBadgeClass(col, row[col.key])">
+                {{ formatCellValue(col, row) }}
+              </span>
+              <span *ngIf="col.type !== 'badge'" class="font-medium text-slate-700 dark:text-slate-200">
+                {{ formatCellValue(col, row) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 5. Unified Pagination Footer ─────────────────────────────────────── -->
+  <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+    
+    <!-- Left: Selected Count · Visible Count -->
+    <div class="flex items-center gap-2">
+      <span class="font-medium">
+        <span class="font-bold text-slate-900 dark:text-white">{{ selectedCount() }}</span> selected
+        <span class="text-slate-300 dark:text-slate-600">·</span>
+        <span class="font-bold text-slate-900 dark:text-white">{{ totalRecords() }}</span> visible
+      </span>
+      <button
+        *ngIf="selectedCount() > 0"
+        (click)="clearSelection()"
+        class="text-blue-600 dark:text-blue-400 hover:underline text-[11px] ml-1 cursor-pointer"
+      >
+        Deselect
+      </button>
+    </div>
+
+    <!-- Right: Page Size Selector + Prev / Next Controls -->
+    <div class="flex items-center gap-3">
+      <!-- Rows per Page Selector -->
+      <div class="flex items-center gap-1.5">
+        <span>Rows</span>
+        <select
+          [value]="pageSize()"
+          (change)="onPageSizeChange($any($event.target).value)"
+          class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+        >
+          <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+        </select>
+      </div>
+
+      <!-- Pagination Buttons -->
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          (click)="prevPage()"
+          [disabled]="currentPage() <= 1"
+          class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          title="Previous Page"
+        >
+          <i class="ri-arrow-left-s-line text-sm"></i>
+        </button>
+
+        <span class="px-2.5 font-semibold text-slate-900 dark:text-white">
+          {{ currentPage() }} / {{ totalPages() }}
+        </span>
+
+        <button
+          type="button"
+          (click)="nextPage()"
+          [disabled]="currentPage() >= totalPages()"
+          class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          title="Next Page"
+        >
+          <i class="ri-arrow-right-s-line text-sm"></i>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+  <!-- ─── 6. Summary Report Modal ──────────────────────────────────────────── -->
+  <div
+    *ngIf="isReportModalOpen()"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in"
+  >
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in">
+      <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-base">
+            <i class="ri-bar-chart-box-line"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white font-['Outfit']">
+              {{ title }} — Data Summary Report
+            </h3>
+            <p class="text-[11px] text-slate-400">Current status and column metrics overview</p>
+          </div>
+        </div>
+        <button (click)="closeReportModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <i class="ri-close-line text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Metric Grid -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-100 dark:border-slate-800 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Total</div>
+            <div class="text-xl font-bold font-['Outfit'] text-slate-900 dark:text-white mt-0.5">
+              {{ reportSummary().total }}
+            </div>
+          </div>
+          <div class="bg-emerald-50/50 dark:bg-emerald-950/20 p-3 rounded-2xl border border-emerald-100 dark:border-emerald-900/40 text-center">
+            <div class="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Active</div>
+            <div class="text-xl font-bold font-['Outfit'] text-emerald-600 dark:text-emerald-400 mt-0.5">
+              {{ reportSummary().active }}
+            </div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-100 dark:border-slate-800 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Inactive</div>
+            <div class="text-xl font-bold font-['Outfit'] text-slate-600 dark:text-slate-400 mt-0.5">
+              {{ reportSummary().inactive }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Visible Columns Summary -->
+        <div class="bg-slate-50/50 dark:bg-slate-800/30 p-3 rounded-2xl border border-slate-100 dark:border-slate-800">
+          <div class="text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">Visible Attributes</div>
+          <div class="flex flex-wrap gap-1.5">
+            <span
+              *ngFor="let col of visibleColumns()"
+              class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+            >
+              {{ col.header }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          (click)="onExport('csv'); closeReportModal()"
+          class="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer"
+        >
+          Export CSV
+        </button>
+        <button
+          type="button"
+          (click)="onExport('print'); closeReportModal()"
+          class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer shadow-xs"
+        >
+          Print Report
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 7. Dynamic Add / Edit Modal Drawer ───────────────────────────────── -->
+  <div
+    *ngIf="isFormModalOpen()"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in"
+  >
+    <div
+      class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden"
+    >
+      <!-- Modal Header -->
+      <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white font-['Outfit']">
+            {{ formMode() === 'add' ? addModalTitle : editModalTitle }}
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            {{ addModalSubtitle }}
+          </p>
+        </div>
+        <button
+          (click)="closeFormModal()"
+          class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <i class="ri-close-line text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Dynamic Form Fields) -->
+      <div class="p-6 overflow-y-auto max-h-[60vh] space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            *ngFor="let field of addFormFields"
+            [class.md:col-span-2]="field.colSpan === 2 || field.type === 'textarea'"
+            class="space-y-1.5"
+          >
+            <!-- Field Label -->
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">
+              {{ field.label }}
+              <span *ngIf="field.required" class="text-rose-500">*</span>
+            </label>
+
+            <!-- Text / Number / Date Inputs -->
+            <input
+              *ngIf="field.type === 'text' || field.type === 'number' || field.type === 'date'"
+              [type]="field.type"
+              [(ngModel)]="formData()[field.name]"
+              [placeholder]="field.placeholder || ''"
+              class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
+            />
+
+            <!-- Select Dropdown -->
+            <select
+              *ngIf="field.type === 'select'"
+              [(ngModel)]="formData()[field.name]"
+              class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all cursor-pointer"
+            >
+              <option *ngIf="field.placeholder" value="" disabled selected>{{ field.placeholder }}</option>
+              <option *ngFor="let opt of field.options" [value]="opt.value">
+                {{ opt.label }}
+              </option>
+            </select>
+
+            <!-- Textarea -->
+            <textarea
+              *ngIf="field.type === 'textarea'"
+              [(ngModel)]="formData()[field.name]"
+              [placeholder]="field.placeholder || ''"
+              rows="3"
+              class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
+            ></textarea>
+
+            <!-- Field Help Text (e.g. for Class group auto-pick guidance) -->
+            <p
+              *ngIf="field.helpText && field.type !== 'checkbox' && field.type !== 'switch'"
+              class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed pt-0.5"
+            >
+              {{ field.helpText }}
+            </p>
+
+            <!-- Checkbox / Switch -->
+            <div *ngIf="field.type === 'checkbox' || field.type === 'switch'" class="pt-2 flex items-center gap-2.5">
+              <input
+                type="checkbox"
+                [(ngModel)]="formData()[field.name]"
+                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500/20 cursor-pointer"
+              />
+              <span class="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                {{ field.helpText || field.label }}
+              </span>
+            </div>
+
+            <!-- Field Error -->
+            <div *ngIf="formErrors()[field.name]" class="text-[11px] font-medium text-rose-500">
+              {{ formErrors()[field.name] }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+        <button
+          type="button"
+          (click)="closeFormModal()"
+          class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          (click)="submitForm()"
+          [disabled]="isSubmitting()"
+          class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm shadow-blue-500/25 transition-all cursor-pointer flex items-center gap-2"
+        >
+          <i *ngIf="isSubmitting()" class="ri-loader-4-line animate-spin"></i>
+          <span>{{ formMode() === 'add' ? (addButtonLabel || 'Add') : 'Save Changes' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

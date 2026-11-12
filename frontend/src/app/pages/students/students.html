@@ -1,0 +1,329 @@
+<div class="space-y-6">
+
+  <!-- Toast Notification -->
+  <div *ngIf="toastMessage()" class="fixed top-5 right-5 z-50 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3.5 rounded-2xl shadow-xl animate-fade-in">
+    <i class="ri-checkbox-circle-fill text-xl"></i>
+    <span class="font-medium text-sm">{{ toastMessage() }}</span>
+  </div>
+
+  <!-- Error Alert -->
+  <div *ngIf="errorMessage()" class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-200 flex items-center justify-between shadow-xs">
+    <div class="flex items-center gap-3">
+      <i class="ri-error-warning-fill text-xl text-rose-600 dark:text-rose-400"></i>
+      <span class="text-sm font-medium">{{ errorMessage() }}</span>
+    </div>
+    <button (click)="errorMessage.set('')" class="text-rose-600 dark:text-rose-400 hover:opacity-75">
+      <i class="ri-close-line text-lg"></i>
+    </button>
+  </div>
+
+  <!-- Header -->
+  <div class="app-page-header">
+    <div class="flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 text-xl flex-shrink-0">
+        <i class="ri-graduation-cap-line"></i>
+      </div>
+      <div>
+        <h1 class="app-page-title">
+          Student Enrollment
+          <span class="app-badge app-badge-primary">Scholars Directory</span>
+        </h1>
+        <p class="app-page-subtitle">
+          Manage student registrations, guardian details, and dynamic custom form attributes.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <!-- Quick link to Form Setup -->
+      <a
+        routerLink="/form-setup"
+        [queryParams]="{ tab: 'STUDENT' }"
+        class="app-btn-secondary"
+        title="Configure which fields are required, optional, or add custom fields for Students">
+        <i class="ri-sound-module-line"></i>
+        <span>Form Setup</span>
+      </a>
+
+      <!-- Add Student Button -->
+      <a
+        routerLink="/students/add"
+        class="app-btn-primary">
+        <i class="ri-user-add-line text-base"></i>
+        <span>Add Student</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="app-filter-bar">
+    <div class="flex items-center gap-3 w-full sm:w-auto flex-1">
+      <div class="app-search-wrapper">
+        <i class="ri-search-line app-search-icon"></i>
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          placeholder="Search by student name, admission no, roll no..."
+          class="app-search-input"
+        />
+      </div>
+
+      <!-- Class / Grade Filter -->
+      <select
+        *ngIf="gradesList().length > 0"
+        [(ngModel)]="selectedGrade"
+        class="app-select">
+        <option value="">All Classes / Batches</option>
+        <option *ngFor="let g of gradesList()" [value]="g">{{ g }}</option>
+      </select>
+    </div>
+
+    <div class="text-xs text-slate-500 dark:text-slate-400 self-end sm:self-auto">
+      Showing <span class="font-bold text-slate-900 dark:text-slate-100">{{ filteredStudents().length }}</span> of {{ students().length }} scholars
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading()" class="py-16 text-center text-slate-400 flex flex-col items-center justify-center gap-3">
+    <div class="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+    <span class="text-sm font-medium">Loading student records...</span>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!isLoading() && filteredStudents().length === 0" class="p-12 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 text-center space-y-4">
+    <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto text-2xl">
+      <i class="ri-graduation-cap-line"></i>
+    </div>
+    <div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">No Students Found</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
+        {{ searchQuery() ? 'No student records match your query.' : 'Start enrolling students into classes with your customized enrollment form.' }}
+      </p>
+    </div>
+    <button
+      (click)="openAddStudentModal()"
+      class="app-btn-primary">
+      <i class="ri-add-line"></i>
+      <span>Enroll First Student</span>
+    </button>
+  </div>
+
+  <!-- Students Table -->
+  <div *ngIf="!isLoading() && filteredStudents().length > 0" class="app-table-wrapper">
+    <table class="app-table">
+      <thead class="app-table-thead">
+        <tr>
+          <th class="app-table-th">Student & Admission No</th>
+          <th class="app-table-th">Class / Program & Section</th>
+          <th class="app-table-th">Guardian Details</th>
+          <th class="app-table-th">Status & Attributes</th>
+          <th class="app-table-th text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="app-table-tbody">
+        <tr *ngFor="let s of filteredStudents()" class="app-table-tr group">
+          
+          <!-- Name & Avatar -->
+          <td class="app-table-td">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-sm flex-shrink-0">
+                {{ s.firstName[0] }}{{ s.lastName ? s.lastName[0] : '' }}
+              </div>
+              <div>
+                <div class="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <span>{{ s.fullName }}</span>
+                  <span *ngIf="s.gender" class="text-[10px] text-slate-400">({{ s.gender }})</span>
+                </div>
+                <div class="text-xs text-blue-600 dark:text-blue-400 font-mono flex items-center gap-2">
+                  <span>{{ s.admissionNumber }}</span>
+                  <span *ngIf="s.rollNumber" class="text-slate-500 font-sans">Roll: {{ s.rollNumber }}</span>
+                </div>
+              </div>
+            </div>
+          </td>
+
+          <!-- Class & Section -->
+          <td class="app-table-td">
+            <div>
+              <div class="font-medium text-slate-900 dark:text-slate-100">
+                {{ s.gradeLevel || 'Standard Class' }}
+              </div>
+              <div class="text-xs text-slate-500">
+                Section: <span class="text-slate-700 dark:text-slate-300 font-semibold">{{ s.section || 'A' }}</span>
+                <span *ngIf="s.bloodGroup" class="text-slate-400">• Blood: {{ s.bloodGroup }}</span>
+              </div>
+            </div>
+          </td>
+
+          <!-- Guardian Info -->
+          <td class="app-table-td">
+            <div class="space-y-0.5 text-xs">
+              <div class="font-medium text-slate-900 dark:text-slate-200">
+                {{ s.guardianName || '—' }}
+                <span *ngIf="s.guardianRelation" class="text-slate-400 text-[11px]">({{ s.guardianRelation }})</span>
+              </div>
+              <div *ngIf="s.guardianPhone" class="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                <i class="ri-phone-line text-xs"></i>
+                <span>{{ s.guardianPhone }}</span>
+              </div>
+            </div>
+          </td>
+
+          <!-- Status & Custom Fields Indicator -->
+          <td class="app-table-td">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span
+                class="app-badge"
+                [class]="s.status === 'ACTIVE' ? 'app-badge-success' : 'app-badge-neutral'">
+                {{ s.status }}
+              </span>
+
+              <!-- Custom fields tag if any -->
+              <span
+                *ngIf="getCustomEntries(s.customFieldsData).length > 0"
+                class="app-badge app-badge-purple"
+                [title]="'Custom fields: ' + getCustomEntries(s.customFieldsData).length">
+                {{ getCustomEntries(s.customFieldsData).length }} Custom Fields
+              </span>
+            </div>
+          </td>
+
+          <!-- Actions -->
+          <td class="app-table-td text-right">
+            <div class="inline-flex items-center gap-1 justify-end">
+              <button
+                (click)="openViewModal(s)"
+                class="app-btn-icon"
+                title="View Student Profile">
+                <i class="ri-eye-line text-base"></i>
+              </button>
+              <a
+                [routerLink]="['/students/edit', s.id]"
+                class="app-btn-icon"
+                title="Edit Student">
+                <i class="ri-edit-line text-base"></i>
+              </a>
+              <button
+                (click)="confirmDelete(s)"
+                class="app-btn-icon hover:text-rose-600"
+                title="Delete Student">
+                <i class="ri-delete-bin-line text-base"></i>
+              </button>
+            </div>
+          </td>
+
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- View Profile Modal / Drawer -->
+  <div *ngIf="isViewModalOpen()" class="app-modal-overlay">
+    <div class="app-modal-panel max-w-lg">
+      <div class="app-modal-header">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold text-base shadow-sm">
+            {{ viewingStudent()?.firstName?.[0] }}{{ viewingStudent()?.lastName?.[0] }}
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">{{ viewingStudent()?.fullName }}</h3>
+            <p class="text-xs text-blue-600 dark:text-blue-400 font-mono">{{ viewingStudent()?.admissionNumber }} • {{ viewingStudent()?.gradeLevel || 'Scholar' }}</p>
+          </div>
+        </div>
+        <button (click)="isViewModalOpen.set(false)" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <i class="ri-close-line text-xl"></i>
+        </button>
+      </div>
+
+      <!-- Details List -->
+      <div class="app-modal-body text-xs">
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div>
+            <span class="text-slate-500 block">Class & Section:</span>
+            <span class="text-slate-900 dark:text-slate-100 font-semibold">{{ viewingStudent()?.gradeLevel }} - {{ viewingStudent()?.section || 'A' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Roll Number:</span>
+            <span class="text-slate-900 dark:text-slate-100 font-semibold">{{ viewingStudent()?.rollNumber || '—' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Guardian Name:</span>
+            <span class="text-slate-900 dark:text-slate-100 font-semibold">{{ viewingStudent()?.guardianName || '—' }} ({{ viewingStudent()?.guardianRelation }})</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Guardian Phone:</span>
+            <span class="text-slate-900 dark:text-slate-100 font-semibold">{{ viewingStudent()?.guardianPhone || '—' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Date of Admission:</span>
+            <span class="text-slate-900 dark:text-slate-100 font-semibold">{{ viewingStudent()?.dateOfAdmission || '—' }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Blood Group:</span>
+            <span class="text-slate-900 dark:text-slate-100 font-semibold">{{ viewingStudent()?.bloodGroup || '—' }}</span>
+          </div>
+        </div>
+
+        <!-- Custom Attributes Section -->
+        <div *ngIf="getCustomEntries(viewingStudent()?.customFieldsData).length > 0" class="space-y-2 p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/40">
+          <div class="flex items-center gap-1.5 text-blue-700 dark:text-blue-300 font-semibold text-xs">
+            <i class="ri-puzzle-line"></i>
+            <span>Custom Organization Fields</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div *ngFor="let item of getCustomEntries(viewingStudent()?.customFieldsData)">
+              <span class="text-slate-500 block text-xs">{{ item.label }}:</span>
+              <div *ngIf="item.isImage" class="mt-1">
+                <img [src]="item.value" [alt]="item.label" class="w-16 h-16 rounded-xl object-cover border border-blue-200 dark:border-blue-900 shadow-sm" />
+              </div>
+              <span *ngIf="!item.isImage" class="text-blue-900 dark:text-blue-200 font-semibold text-xs">{{ item.value }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="viewingStudent()?.address" class="space-y-1">
+          <span class="text-slate-500 block">Residential Address:</span>
+          <p class="text-slate-800 dark:text-slate-200 font-normal bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800">{{ viewingStudent()?.address }}</p>
+        </div>
+      </div>
+
+      <div class="app-modal-footer">
+        <button
+          (click)="isViewModalOpen.set(false)"
+          class="app-btn-outline">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Modal -->
+  <div *ngIf="isDeleteModalOpen()" class="app-modal-overlay">
+    <div class="app-modal-panel max-w-sm text-center p-6 space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40 flex items-center justify-center mx-auto text-2xl">
+        <i class="ri-delete-bin-line"></i>
+      </div>
+      <div>
+        <h4 class="text-base font-bold text-slate-900 dark:text-white">Delete Student?</h4>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Are you sure you want to remove <span class="font-semibold text-slate-900 dark:text-white">"{{ deletingStudent()?.fullName }}"</span>?
+        </p>
+      </div>
+      <div class="flex items-center justify-center gap-3 pt-2">
+        <button
+          (click)="isDeleteModalOpen.set(false)"
+          class="app-btn-outline">
+          Cancel
+        </button>
+        <button
+          (click)="deleteStudent()"
+          [disabled]="isDeleting()"
+          class="app-btn-danger">
+          <i *ngIf="isDeleting()" class="ri-loader-4-line animate-spin"></i>
+          <span>Delete</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

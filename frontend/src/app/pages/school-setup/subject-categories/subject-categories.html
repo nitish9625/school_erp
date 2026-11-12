@@ -1,0 +1,364 @@
+<div class="min-h-screen bg-slate-50/50 dark:bg-slate-950 p-6 space-y-6">
+  <!-- Toast Notification -->
+  @if (toastMessage()) {
+    <div class="fixed top-5 right-5 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium animate-in fade-in slide-in-from-top-2">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+      </svg>
+      <span>{{ toastMessage() }}</span>
+    </div>
+  }
+
+  <!-- Header & Breadcrumbs (Matches Screenshot 4) -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
+        <span>School Setup</span>
+        <span>/</span>
+        <span class="font-medium text-slate-800 dark:text-slate-200">Subject Categories</span>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        Subject Categories
+      </h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        Academic subject categories used in curriculum templates and subject master data.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button
+        (click)="isHelpModalOpen.set(true)"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors shadow-sm"
+      >
+        <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Help — step by step</span>
+      </button>
+
+      <button
+        (click)="openCreateModal()"
+        class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Add Category</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Information Banner (Matches Screenshot 4) -->
+  <div class="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-600 dark:text-slate-300 leading-relaxed shadow-sm">
+    Categories classify subjects as Core, Elective, Co-curricular, or Language. Assign categories on the
+    <a routerLink="/school-setup/subjects" class="text-blue-600 dark:text-blue-400 font-semibold underline hover:text-blue-700">Subjects</a>
+    master and in Curriculum Templates.
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="flex items-center justify-between gap-4">
+    <div class="relative w-full max-w-sm">
+      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Filter subject categories..."
+        class="w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+      />
+    </div>
+
+    <div class="text-xs text-slate-500 dark:text-slate-400">
+      Showing {{ filteredCategories().length }} categories
+    </div>
+  </div>
+
+  <!-- Category Cards Grid (Matches Screenshot 4: Core, Elective, Co-curricular, Language) -->
+  @if (isLoading()) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      @for (i of [1,2,3,4]; track i) {
+        <div class="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 animate-pulse space-y-3">
+          <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/2"></div>
+          <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/3"></div>
+          <div class="h-10 bg-slate-100 dark:bg-slate-800/50 rounded"></div>
+        </div>
+      }
+    </div>
+  } @else if (filteredCategories().length > 0) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      @for (cat of filteredCategories(); track cat.id) {
+        <div class="group relative rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 transition-all flex flex-col justify-between min-h-[140px]">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                {{ cat.name }}
+              </h3>
+              <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                <button
+                  (click)="openEditModal(cat)"
+                  title="Edit category"
+                  class="p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
+                <button
+                  (click)="confirmDelete(cat)"
+                  title="Delete category"
+                  class="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-1">
+              {{ cat.code }}
+            </p>
+            @if (cat.description) {
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2">
+                {{ cat.description }}
+              </p>
+            }
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+              {{ cat.subjectsCount || 0 }} subjects
+            </span>
+            <a
+              routerLink="/school-setup/subjects"
+              [queryParams]="{ category: cat.name }"
+              class="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+            >
+              View &rarr;
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <!-- Empty State -->
+    <div class="text-center py-12 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 p-8">
+      <div class="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+      </div>
+      <h3 class="text-sm font-semibold text-slate-900 dark:text-white">No categories found</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+        Create subject categories to organize courses into Core, Elective, Co-curricular, and Language buckets.
+      </p>
+      <button
+        (click)="openCreateModal()"
+        class="mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Add Category</span>
+      </button>
+    </div>
+  }
+
+  <!-- Add / Edit Category Modal -->
+  @if (isModalOpen()) {
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">
+            {{ editingCategory() ? 'Edit Category' : 'Add Subject Category' }}
+          </h2>
+          <button (click)="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="p-3 text-xs bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-400 rounded-lg">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Category Name <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              [ngModel]="formName()"
+              (ngModelChange)="formName.set($event)"
+              placeholder="e.g. Core, Elective, Co-curricular"
+              class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Code <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              [ngModel]="formCode()"
+              (ngModelChange)="formCode.set($event)"
+              placeholder="e.g. core, elective, co_curricular"
+              class="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Description
+            </label>
+            <textarea
+              [ngModel]="formDescription()"
+              (ngModelChange)="formDescription.set($event)"
+              rows="3"
+              placeholder="Brief description of subjects under this category..."
+              class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            ></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Display Order
+              </label>
+              <input
+                type="number"
+                [ngModel]="formOrder()"
+                (ngModelChange)="formOrder.set($event)"
+                class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Status
+              </label>
+              <select
+                [ngModel]="formIsActive()"
+                (ngModelChange)="formIsActive.set($event)"
+                class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+              >
+                <option [ngValue]="true">Active</option>
+                <option [ngValue]="false">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            (click)="closeModal()"
+            class="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="saveCategory()"
+            [disabled]="isSaving()"
+            class="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition"
+          >
+            {{ isSaving() ? 'Saving...' : (editingCategory() ? 'Save Changes' : 'Add Category') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Delete Modal -->
+  @if (isDeleteModalOpen()) {
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="relative w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+        <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+          <div class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Delete Category</h2>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-300">
+          Are you sure you want to delete category
+          <span class="font-semibold text-slate-900 dark:text-white">"{{ deletingCategory()?.name }}"</span>?
+          Subjects assigned to this category will need to be re-categorized.
+        </p>
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            (click)="closeDeleteModal()"
+            class="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="deleteCategory()"
+            [disabled]="isSaving()"
+            class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg transition"
+          >
+            {{ isSaving() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Help Modal -->
+  @if (isHelpModalOpen()) {
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="relative w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Subject Categories — Step-by-Step Guide
+          </h2>
+          <button (click)="isHelpModalOpen.set(false)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <div class="p-3 bg-blue-50/50 dark:bg-blue-950/30 rounded-lg border border-blue-100 dark:border-blue-900/40">
+            <p class="font-semibold text-blue-900 dark:text-blue-300 mb-1">What are Subject Categories?</p>
+            <p>Categories group school subjects into pedagogical streams (Core, Elective, Co-curricular, and Language). They are used to generate report cards, compute GPA, schedule examinations, and assign faculty.</p>
+          </div>
+
+          <ol class="list-decimal pl-4 space-y-2">
+            <li><strong>Core:</strong> Mandatory subjects like English, Mathematics, Sciences, and Social Studies.</li>
+            <li><strong>Elective:</strong> Optional stream subjects like Computer Science, Economics, and Psychology.</li>
+            <li><strong>Co-curricular:</strong> Non-academic or physical education subjects like Sports, Music, and Art.</li>
+            <li><strong>Language:</strong> First, second, and third language classes.</li>
+          </ol>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+          <button
+            type="button"
+            (click)="isHelpModalOpen.set(false)"
+            class="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition"
+          >
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+

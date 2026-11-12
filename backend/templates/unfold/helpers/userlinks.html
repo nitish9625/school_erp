@@ -1,0 +1,26 @@
+{% load i18n static unfold %}
+
+{% if not is_popup %}
+    <div class="flex flex-row gap-3 items-center ml-auto">
+        <!-- Quick One-Click Theme Switcher (Light / Dark) -->
+        <button
+            type="button"
+            x-on:click="switchTheme(adminTheme === 'dark' ? 'light' : 'dark')"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-base-200 dark:border-base-700 bg-base-50 dark:bg-base-800 hover:bg-base-100 dark:hover:bg-base-700 text-font-default-light dark:text-font-default-dark text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+            :title="adminTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+            <span class="material-symbols-outlined text-[18px] text-amber-500" x-show="adminTheme === 'dark'">light_mode</span>
+            <span class="material-symbols-outlined text-[18px] text-indigo-400" x-show="adminTheme !== 'dark'">dark_mode</span>
+            <span class="hidden sm:inline font-medium" x-text="adminTheme === 'dark' ? 'Light Mode' : 'Dark Mode'"></span>
+        </button>
+
+        {% if environment %}
+            {% include "unfold/helpers/label.html" with text=environment.0 type=environment.1 %}
+        {% endif %}
+
+        {% action_list %}
+
+        {% if nav_global_side %}
+            {{ nav_global_side }}
+        {% endif %}
+    </div>
+{% endif %}

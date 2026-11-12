@@ -1,0 +1,2 @@
+export * from './curriculum-templates';
+

@@ -1,0 +1,394 @@
+<div class="space-y-6" (click)="closeActionMenu()">
+  <!-- Toast & Error Notifications -->
+  @if (toastMessage()) {
+    <div
+      class="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-600 text-white shadow-xl shadow-emerald-950/20 animate-in fade-in slide-in-from-bottom-3 duration-200"
+    >
+      <i class="ri-checkbox-circle-fill text-lg"></i>
+      <span class="text-sm font-medium">{{ toastMessage() }}</span>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div
+      class="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-rose-600 text-white shadow-xl shadow-rose-950/20 animate-in fade-in slide-in-from-bottom-3 duration-200"
+    >
+      <i class="ri-error-warning-fill text-lg"></i>
+      <span class="text-sm font-medium">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Page Header & Breadcrumb (Matching Screenshot 1) -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <span>School Setup</span>
+        <i class="ri-arrow-right-s-line text-slate-400 text-xs"></i>
+        <span class="text-slate-800 dark:text-slate-200 font-medium">Rooms</span>
+      </nav>
+      <h1 class="text-2xl font-bold font-outfit text-slate-900 dark:text-white tracking-tight">
+        Rooms
+      </h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        Room master will move to database SSOT in a later sprint. Period Sets now live in the database.
+      </p>
+    </div>
+
+    <!-- Add Room Button (Matching Screenshot 1) -->
+    <button
+      type="button"
+      (click)="openAddModal()"
+      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm transition-all cursor-pointer self-start sm:self-auto"
+    >
+      <span>Add Room</span>
+    </button>
+  </div>
+
+  <!-- Search & Filter Controls (Matching Screenshot 1) -->
+  <div class="space-y-2.5">
+    <div class="max-w-md">
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Search rooms..."
+        class="w-full px-3.5 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-colors"
+      />
+    </div>
+
+    <div class="relative max-w-xs">
+      <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+      <input
+        type="text"
+        [ngModel]="secondarySearch()"
+        (ngModelChange)="secondarySearch.set($event)"
+        placeholder="Search..."
+        class="w-full pl-8 pr-3.5 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-colors"
+      />
+    </div>
+  </div>
+
+  <!-- Table Container (Matching Screenshot 1) -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/60 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <th class="py-3 px-4 font-bold">NUMBER</th>
+            <th class="py-3 px-4 font-bold">NAME</th>
+            <th class="py-3 px-4 font-bold">TYPE</th>
+            <th class="py-3 px-4 font-bold">CAPACITY</th>
+            <th class="py-3 px-4 font-bold">STATUS</th>
+            <th class="py-3 px-4 w-12 text-center"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+          @if (isLoading()) {
+            <tr>
+              <td colspan="6" class="py-12 text-center text-slate-400 dark:text-slate-500">
+                <i class="ri-loader-4-line text-2xl animate-spin inline-block text-blue-600 mb-2"></i>
+                <p>Loading rooms...</p>
+              </td>
+            </tr>
+          } @else if (filteredRooms().length === 0) {
+            <!-- Empty State (Matching Screenshot 1) -->
+            <tr>
+              <td colspan="6" class="py-20 text-center">
+                <div class="w-12 h-12 mx-auto rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mb-3">
+                  <i class="ri-add-line"></i>
+                </div>
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  No rooms
+                </h3>
+                <p class="text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto mt-1 mb-4">
+                  Room persistence is deferred. Use Period Sets under Bell Schedule.
+                </p>
+                <button
+                  type="button"
+                  (click)="openAddModal()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer"
+                >
+                  <i class="ri-add-line"></i>
+                  <span>Add Room</span>
+                </button>
+              </td>
+            </tr>
+          } @else {
+            @for (room of filteredRooms(); track room.id) {
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+                <!-- NUMBER -->
+                <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+                  {{ room.number }}
+                </td>
+
+                <!-- NAME -->
+                <td class="py-3 px-4 font-medium text-slate-800 dark:text-slate-200">
+                  {{ room.name }}
+                </td>
+
+                <!-- TYPE -->
+                <td class="py-3 px-4 text-slate-600 dark:text-slate-300">
+                  {{ room.roomType || 'Classroom' }}
+                </td>
+
+                <!-- CAPACITY -->
+                <td class="py-3 px-4 text-slate-600 dark:text-slate-300">
+                  {{ room.capacity }}
+                </td>
+
+                <!-- STATUS -->
+                <td class="py-3 px-4">
+                  <span
+                    [class]="room.status === 'ACTIVE' || room.isActive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                  >
+                    {{ room.status === 'ACTIVE' || room.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <!-- Row Actions -->
+                <td class="py-3 px-4 text-center relative">
+                  <button
+                    type="button"
+                    (click)="toggleActionMenu(room.id, $event)"
+                    class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <i class="ri-more-2-fill text-base"></i>
+                  </button>
+
+                  @if (activeActionMenuId() === room.id) {
+                    <div
+                      (click)="$event.stopPropagation()"
+                      class="absolute right-4 top-10 w-40 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg z-20 py-1 text-left animate-in fade-in zoom-in-95 duration-150"
+                    >
+                      <button
+                        type="button"
+                        (click)="openEditModal(room)"
+                        class="w-full px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                      >
+                        <i class="ri-edit-line text-blue-600"></i>
+                        <span>Edit Room</span>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleStatus(room)"
+                        class="w-full px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                      >
+                        <i class="ri-toggle-line text-emerald-600"></i>
+                        <span>Toggle Status</span>
+                      </button>
+                      <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                      <button
+                        type="button"
+                        (click)="confirmDelete(room)"
+                        class="w-full px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2"
+                      >
+                        <i class="ri-delete-bin-line"></i>
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table Footer (Matching Screenshot 1: Rows per page [10 v]) -->
+    <div class="p-3.5 border-t border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/40 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+      <div class="flex items-center gap-2">
+        <span>Rows per page</span>
+        <select class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-0.5 text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+          <option value="10" selected>10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+
+      <div>
+        <span>{{ filteredRooms().length }} item(s)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT ROOM MODAL -->
+  @if (isModalOpen()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+      (click)="closeModal()"
+    >
+      <div
+        class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white font-outfit">
+            {{ editingRoom() ? 'Edit Room' : 'Add Room' }}
+          </h3>
+          <button
+            type="button"
+            (click)="closeModal()"
+            class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
+          >
+            <i class="ri-close-line text-xl"></i>
+          </button>
+        </div>
+
+        <form (ngSubmit)="saveRoom()" class="p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Room Number * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Room Number <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                [ngModel]="formNumber()"
+                (ngModelChange)="formNumber.set($event)"
+                name="roomNumber"
+                required
+                placeholder="e.g. 101, LAB-A"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+              />
+            </div>
+
+            <!-- Room Name * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Room Name <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                [ngModel]="formName()"
+                (ngModelChange)="formName.set($event)"
+                name="roomName"
+                required
+                placeholder="e.g. Physics Lab"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+              />
+            </div>
+
+            <!-- Room Type * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Room Type <span class="text-rose-500">*</span>
+              </label>
+              <select
+                [ngModel]="formRoomType()"
+                (ngModelChange)="formRoomType.set($event)"
+                name="roomType"
+                required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all cursor-pointer"
+              >
+                @for (t of roomTypes; track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+            </div>
+
+            <!-- Capacity -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Capacity
+              </label>
+              <input
+                type="number"
+                [ngModel]="formCapacity()"
+                (ngModelChange)="formCapacity.set($event)"
+                name="capacity"
+                min="1"
+                placeholder="40"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+              />
+            </div>
+
+            <!-- Status * -->
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Status <span class="text-rose-500">*</span>
+              </label>
+              <select
+                [ngModel]="formStatus()"
+                (ngModelChange)="formStatus.set($event)"
+                name="status"
+                required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all cursor-pointer"
+              >
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              (click)="closeModal()"
+              class="px-5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="isSaving()"
+              class="px-5 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
+            >
+              @if (isSaving()) {
+                <i class="ri-loader-4-line animate-spin"></i>
+              }
+              <span>{{ editingRoom() ? 'Save Changes' : 'Add Room' }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- DELETE MODAL -->
+  @if (isDeleteModalOpen() && deletingRoom()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+      (click)="closeDeleteModal()"
+    >
+      <div
+        class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0 text-xl">
+            <i class="ri-error-warning-line"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Delete Room</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Are you sure you want to delete room <strong>{{ deletingRoom()?.number }}</strong>?
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button
+            type="button"
+            (click)="closeDeleteModal()"
+            class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="deleteRoom()"
+            [disabled]="isSaving()"
+            class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-1.5"
+          >
+            @if (isSaving()) {
+              <i class="ri-loader-4-line animate-spin"></i>
+            }
+            <span>Delete Room</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+

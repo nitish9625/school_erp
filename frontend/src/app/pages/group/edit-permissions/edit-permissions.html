@@ -1,0 +1,486 @@
+<div class="min-h-screen page-bg tx-primary p-6 md:p-8 font-sans transition-colors duration-200">
+
+  <!-- Top Navigation & Action Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div class="flex items-center gap-3">
+      <!-- Back Arrow to Group List -->
+      <a 
+        routerLink="/group"
+        class="flex items-center justify-center w-8 h-8 rounded-full card-bg-3 hover:card-bg-2 tx-secondary hover:tx-primary transition-colors"
+        title="Back to Group list"
+      >
+        <i class="ri-arrow-left-line text-sm"></i>
+      </a>
+
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold tx-heading tracking-tight">
+          Edit Group Permissions
+        </h1>
+        <p class="text-xs tx-muted mt-0.5">
+          Configure main menus and their nested submenus with Show/Hide visibility and CRUD privileges.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <!-- Badge displaying role & type -->
+      <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-500 font-semibold text-xs tracking-wide">
+        <i class="ri-group-line text-sm"></i>
+        <span>{{ group()?.groupCode || group()?.name || 'Group' }}</span>
+        @if (group()?.isSystemRole) {
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30 ml-1">
+            Default Role
+          </span>
+        }
+      </div>
+
+      <!-- Save Permissions Button -->
+      <button
+        type="button"
+        (click)="savePermissions()"
+        [disabled]="isSaving() || isLoading()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:opacity-50 cursor-pointer"
+      >
+        @if (isSaving()) {
+          <i class="ri-loader-4-line animate-spin text-sm"></i>
+          <span>Saving Changes...</span>
+        } @else {
+          <i class="ri-save-line text-sm"></i>
+          <span>Save Changes</span>
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- Success / Error Banners -->
+  @if (saveSuccess()) {
+    <div class="mb-6 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs flex items-center justify-between animate-in fade-in">
+      <div class="flex items-center gap-2">
+        <i class="ri-checkbox-circle-fill text-base"></i>
+        <span class="font-medium">Permissions successfully saved for {{ group()?.name }}! Sidebars have been updated.</span>
+      </div>
+      <button (click)="saveSuccess.set(false)" class="text-emerald-500 hover:tx-primary cursor-pointer">
+        <i class="ri-close-line text-base"></i>
+      </button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="mb-6 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs flex items-center justify-between animate-in fade-in">
+      <div class="flex items-center gap-2">
+        <i class="ri-error-warning-fill text-base"></i>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button (click)="errorMessage.set('')" class="text-rose-500 hover:tx-primary cursor-pointer">
+        <i class="ri-close-line text-base"></i>
+      </button>
+    </div>
+  }
+
+  <!-- Controls Bar: Search & Bulk Action Toggles -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+    <!-- Search Filter -->
+    <div class="relative w-full max-w-sm">
+      <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 tx-muted text-xs"></i>
+      <input 
+        type="text"
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+        placeholder="Filter main menus or submenus..."
+        class="w-full pl-9 pr-3 py-2 text-xs rounded-lg input-bg border border-theme tx-primary placeholder-[var(--tx-muted)] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
+      />
+    </div>
+
+    <!-- Quick Bulk Action Controls & Status Stats -->
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs tx-muted mr-1">
+        Visible: <strong class="tx-heading">{{ visibleMenusCount() }}</strong> / {{ totalMenusCount() }} Menus
+      </span>
+
+      <button
+        type="button"
+        (click)="showAllMenus()"
+        class="px-2.5 py-1.5 text-[11px] font-medium rounded-lg card-bg-2 hover:card-bg-3 border border-theme tx-secondary hover:tx-primary transition-colors cursor-pointer"
+        title="Show all menus in sidebar for this group"
+      >
+        <i class="ri-eye-line text-xs mr-1 text-emerald-500"></i> Show All
+      </button>
+
+      <button
+        type="button"
+        (click)="hideAllMenus()"
+        class="px-2.5 py-1.5 text-[11px] font-medium rounded-lg card-bg-2 hover:card-bg-3 border border-theme tx-secondary hover:tx-primary transition-colors cursor-pointer"
+        title="Hide all menus from sidebar"
+      >
+        <i class="ri-eye-off-line text-xs mr-1 text-rose-500"></i> Hide All
+      </button>
+
+      <button
+        type="button"
+        (click)="grantAllPermissions()"
+        class="px-2.5 py-1.5 text-[11px] font-medium rounded-lg card-bg-2 hover:card-bg-3 border border-theme tx-secondary hover:tx-primary transition-colors cursor-pointer"
+        title="Grant view, create, edit, delete, export to all menus"
+      >
+        <i class="ri-shield-check-line text-xs mr-1 text-blue-500"></i> Full Access
+      </button>
+
+      <button
+        type="button"
+        (click)="clearAllPermissions()"
+        class="px-2.5 py-1.5 text-[11px] font-medium rounded-lg card-bg-2 hover:card-bg-3 border border-theme tx-secondary hover:tx-primary transition-colors cursor-pointer"
+        title="Clear all permissions"
+      >
+        <i class="ri-eraser-line text-xs mr-1 text-amber-500"></i> Clear All
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <div class="space-y-4">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="h-32 rounded-2xl card-bg-2 border border-theme animate-pulse"></div>
+      }
+    </div>
+  } @else {
+
+    <!-- Menu Groups Container -->
+    <div class="space-y-6">
+      @for (groupCat of groupedMenus(); track groupCat.category) {
+        <div class="card-bg-2 border border-theme rounded-2xl p-5 shadow-xs">
+          <!-- Category Header -->
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-theme/60">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+              <h2 class="text-sm font-bold tx-heading tracking-wide uppercase">
+                {{ groupCat.category }}
+              </h2>
+            </div>
+            <span class="text-[11px] tx-muted font-medium">
+              {{ groupCat.items.length }} {{ groupCat.items.length === 1 ? 'Main Section' : 'Main Sections' }}
+            </span>
+          </div>
+
+          <!-- Main Menus List -->
+          <div class="space-y-5">
+            @for (treeItem of groupCat.items; track treeItem.parent.menuId) {
+              <div class="rounded-xl border border-theme/70 overflow-hidden shadow-xs">
+                
+                <!-- Main Menu Row -->
+                <div 
+                  class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors"
+                  [class.card-bg-1]="treeItem.parent.canView"
+                  [class.card-bg-3]="!treeItem.parent.canView"
+                >
+                  <!-- Main Menu Info & Visibility Switch -->
+                  <div class="flex items-start sm:items-center gap-3.5 min-w-[280px]">
+                    <div 
+                      class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                      [class.bg-blue-500/15]="treeItem.parent.canView"
+                      [class.text-blue-500]="treeItem.parent.canView"
+                      [class.bg-theme-muted]="!treeItem.parent.canView"
+                      [class.tx-muted]="!treeItem.parent.canView"
+                    >
+                      <i [class]="treeItem.parent.icon || 'ri-folder-line'" class="text-lg"></i>
+                    </div>
+
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-bold tx-heading">{{ treeItem.parent.title }}</span>
+                        @if (treeItem.parent.route) {
+                          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded card-bg-2 border border-theme tx-muted">
+                            {{ treeItem.parent.route }}
+                          </span>
+                        }
+                        @if (treeItem.submenus.length > 0) {
+                          <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20">
+                            <i class="ri-node-tree text-[11px]"></i>
+                            {{ treeItem.submenus.length }} Submenus
+                          </span>
+                        }
+                      </div>
+
+                      <!-- Main Menu Show / Hide Switch -->
+                      <div class="mt-2 flex items-center gap-2">
+                        <label class="relative inline-flex items-center cursor-pointer select-none">
+                          <input 
+                            type="checkbox"
+                            [checked]="treeItem.parent.canView"
+                            (change)="toggleCanView(treeItem.parent)"
+                            class="sr-only peer"
+                          />
+                          <div class="w-8 h-4.5 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </label>
+                        <span 
+                          class="text-xs font-semibold cursor-pointer"
+                          (click)="toggleCanView(treeItem.parent)"
+                          [class.text-emerald-500]="treeItem.parent.canView"
+                          [class.tx-muted]="!treeItem.parent.canView"
+                        >
+                          {{ treeItem.parent.canView ? 'Show in Menu' : 'Hide from Menu' }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Main Menu Action Permissions -->
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-theme/40">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider tx-muted lg:hidden w-full">
+                      Privileges:
+                    </span>
+
+                    <!-- Create -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input 
+                        type="checkbox"
+                        [checked]="treeItem.parent.canCreate"
+                        (change)="toggleCanCreate(treeItem.parent)"
+                        class="w-4 h-4 rounded input-bg border-theme text-blue-600 focus:ring-blue-500 focus:ring-offset-0 focus:ring-1 cursor-pointer accent-blue-600"
+                      />
+                      <span 
+                        class="text-xs transition-colors"
+                        [class.tx-heading]="treeItem.parent.canCreate"
+                        [class.tx-muted]="!treeItem.parent.canCreate"
+                      >
+                        Create
+                      </span>
+                    </label>
+
+                    <!-- Edit -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input 
+                        type="checkbox"
+                        [checked]="treeItem.parent.canEdit"
+                        (change)="toggleCanEdit(treeItem.parent)"
+                        class="w-4 h-4 rounded input-bg border-theme text-blue-600 focus:ring-blue-500 focus:ring-offset-0 focus:ring-1 cursor-pointer accent-blue-600"
+                      />
+                      <span 
+                        class="text-xs transition-colors"
+                        [class.tx-heading]="treeItem.parent.canEdit"
+                        [class.tx-muted]="!treeItem.parent.canEdit"
+                      >
+                        Edit
+                      </span>
+                    </label>
+
+                    <!-- Delete -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input 
+                        type="checkbox"
+                        [checked]="treeItem.parent.canDelete"
+                        (change)="toggleCanDelete(treeItem.parent)"
+                        class="w-4 h-4 rounded input-bg border-theme text-rose-600 focus:ring-rose-500 focus:ring-offset-0 focus:ring-1 cursor-pointer accent-rose-600"
+                      />
+                      <span 
+                        class="text-xs transition-colors"
+                        [class.tx-heading]="treeItem.parent.canDelete"
+                        [class.tx-muted]="!treeItem.parent.canDelete"
+                      >
+                        Delete
+                      </span>
+                    </label>
+
+                    <!-- Export -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input 
+                        type="checkbox"
+                        [checked]="treeItem.parent.canExport"
+                        (change)="toggleCanExport(treeItem.parent)"
+                        class="w-4 h-4 rounded input-bg border-theme text-blue-600 focus:ring-blue-500 focus:ring-offset-0 focus:ring-1 cursor-pointer accent-blue-600"
+                      />
+                      <span 
+                        class="text-xs transition-colors"
+                        [class.tx-heading]="treeItem.parent.canExport"
+                        [class.tx-muted]="!treeItem.parent.canExport"
+                      >
+                        Export
+                      </span>
+                    </label>
+
+                    <!-- Quick All Toggle for Main Menu -->
+                    <button
+                      type="button"
+                      (click)="toggleFullAccessForMenu(treeItem.parent)"
+                      class="ml-auto text-[11px] px-2 py-1 rounded card-bg-2 hover:card-bg-3 border border-theme tx-secondary hover:tx-primary transition-colors cursor-pointer"
+                      title="Toggle all action permissions for this menu"
+                    >
+                      All
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Submenus Section (if any submenus exist under this main menu) -->
+                @if (treeItem.submenus.length > 0) {
+                  <div class="border-t border-theme/60 bg-black/15 p-4 sm:p-5 pl-5 sm:pl-8 space-y-3">
+                    
+                    <!-- Submenus Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-theme/40 text-xs">
+                      <div class="flex items-center gap-1.5 tx-muted">
+                        <i class="ri-corner-down-right-line text-sm text-blue-500"></i>
+                        <span class="font-semibold tx-heading">Submenus under {{ treeItem.parent.title }}</span>
+                        <span class="text-[11px] tx-muted">({{ treeItem.submenus.length }})</span>
+                      </div>
+
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          (click)="toggleSubmenusVisibility(treeItem)"
+                          class="px-2 py-1 text-[10px] font-medium rounded card-bg-2 hover:card-bg-3 border border-theme tx-secondary hover:tx-primary transition-colors cursor-pointer"
+                        >
+                          <i class="ri-eye-line text-[11px] mr-1 text-emerald-500"></i> Toggle Submenus
+                        </button>
+                        <button
+                          type="button"
+                          (click)="toggleFullAccessForTree(treeItem)"
+                          class="px-2 py-1 text-[10px] font-medium rounded card-bg-2 hover:card-bg-3 border border-theme tx-secondary hover:tx-primary transition-colors cursor-pointer"
+                        >
+                          <i class="ri-shield-flash-line text-[11px] mr-1 text-blue-500"></i> Full Subtree Access
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Individual Submenus -->
+                    <div class="space-y-2.5">
+                      @for (sub of treeItem.submenus; track sub.menuId) {
+                        <div 
+                          class="rounded-xl border p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition-colors"
+                          [class.border-theme]="!sub.canView"
+                          [class.card-bg-2]="!sub.canView"
+                          [class.border-blue-500/35]="sub.canView"
+                          [class.card-bg-1]="sub.canView"
+                        >
+                          <!-- Submenu details -->
+                          <div class="flex items-center gap-3 min-w-[260px]">
+                            <i class="ri-arrow-right-s-line text-sm tx-muted shrink-0"></i>
+                            <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 card-bg-3 tx-secondary text-xs">
+                              <i [class]="sub.icon || 'ri-file-list-line'"></i>
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                              <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-semibold tx-heading">{{ sub.title }}</span>
+                                @if (sub.route) {
+                                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded card-bg-3 border border-theme tx-muted">
+                                    {{ sub.route }}
+                                  </span>
+                                }
+                              </div>
+
+                              <!-- Submenu Show / Hide Switch -->
+                              <div class="mt-1.5 flex items-center gap-2">
+                                <label class="relative inline-flex items-center cursor-pointer select-none">
+                                  <input 
+                                    type="checkbox"
+                                    [checked]="sub.canView"
+                                    (change)="toggleCanView(sub)"
+                                    class="sr-only peer"
+                                  />
+                                  <div class="w-7 h-4 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500"></div>
+                                </label>
+                                <span 
+                                  class="text-[11px] font-medium cursor-pointer"
+                                  (click)="toggleCanView(sub)"
+                                  [class.text-emerald-500]="sub.canView"
+                                  [class.tx-muted]="!sub.canView"
+                                >
+                                  {{ sub.canView ? 'Show in Menu' : 'Hide from Menu' }}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Submenu Action Privileges -->
+                          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-theme/40 text-xs">
+                            <!-- Create -->
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                              <input 
+                                type="checkbox"
+                                [checked]="sub.canCreate"
+                                (change)="toggleCanCreate(sub)"
+                                class="w-3.5 h-3.5 rounded input-bg border-theme text-blue-600 focus:ring-blue-500 focus:ring-offset-0 focus:ring-1 cursor-pointer accent-blue-600"
+                              />
+                              <span [class.tx-heading]="sub.canCreate" [class.tx-muted]="!sub.canCreate" class="text-[11px]">
+                                Create
+                              </span>
+                            </label>
+
+                            <!-- Edit -->
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                              <input 
+                                type="checkbox"
+                                [checked]="sub.canEdit"
+                                (change)="toggleCanEdit(sub)"
+                                class="w-3.5 h-3.5 rounded input-bg border-theme text-blue-600 focus:ring-blue-500 focus:ring-offset-0 focus:ring-1 cursor-pointer accent-blue-600"
+                              />
+                              <span [class.tx-heading]="sub.canEdit" [class.tx-muted]="!sub.canEdit" class="text-[11px]">
+                                Edit
+                              </span>
+                            </label>
+
+                            <!-- Delete -->
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                              <input 
+                                type="checkbox"
+                                [checked]="sub.canDelete"
+                                (change)="toggleCanDelete(sub)"
+                                class="w-3.5 h-3.5 rounded input-bg border-theme text-rose-600 focus:ring-rose-500 focus:ring-offset-0 focus:ring-1 cursor-pointer accent-rose-600"
+                              />
+                              <span [class.tx-heading]="sub.canDelete" [class.tx-muted]="!sub.canDelete" class="text-[11px]">
+                                Delete
+                              </span>
+                            </label>
+
+                            <!-- Export -->
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                              <input 
+                                type="checkbox"
+                                [checked]="sub.canExport"
+                                (change)="toggleCanExport(sub)"
+                                class="w-3.5 h-3.5 rounded input-bg border-theme text-blue-600 focus:ring-blue-500 focus:ring-offset-0 focus:ring-1 cursor-pointer accent-blue-600"
+                              />
+                              <span [class.tx-heading]="sub.canExport" [class.tx-muted]="!sub.canExport" class="text-[11px]">
+                                Export
+                              </span>
+                            </label>
+
+                            <!-- Quick Submenu All -->
+                            <button
+                              type="button"
+                              (click)="toggleFullAccessForMenu(sub)"
+                              class="ml-auto text-[10px] px-1.5 py-0.5 rounded card-bg-2 hover:card-bg-3 border border-theme tx-secondary hover:tx-primary transition-colors cursor-pointer"
+                              title="Toggle all action permissions for this submenu"
+                            >
+                              All
+                            </button>
+                          </div>
+
+                        </div>
+                      }
+                    </div>
+
+                  </div>
+                }
+
+              </div>
+            }
+          </div>
+
+        </div>
+      } @empty {
+        <div class="py-16 text-center rounded-2xl card-bg-2 border border-theme">
+          <i class="ri-menu-search-line text-4xl tx-muted mb-2 inline-block"></i>
+          <p class="text-sm tx-secondary font-medium">No menus found</p>
+          <p class="text-xs tx-muted mt-1">
+            @if (searchQuery()) {
+              No menus matched your search query "{{ searchQuery() }}".
+            } @else {
+              No system menus have been assigned to this organization's Menu Group yet.
+            }
+          </p>
+        </div>
+      }
+    </div>
+
+  }
+
+</div>

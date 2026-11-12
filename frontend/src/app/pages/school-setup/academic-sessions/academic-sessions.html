@@ -1,0 +1,192 @@
+<div class="space-y-6">
+
+  <!-- Toast Notification -->
+  <div
+    *ngIf="toastMessage()"
+    class="fixed top-5 right-5 z-50 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3.5 rounded-2xl shadow-xl animate-fade-in"
+  >
+    <i class="ri-checkbox-circle-fill text-xl"></i>
+    <span class="font-medium text-xs">{{ toastMessage() }}</span>
+  </div>
+
+  <!-- Error Alert -->
+  <div
+    *ngIf="errorMessage()"
+    class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-200 flex items-center justify-between shadow-xs"
+  >
+    <div class="flex items-center gap-3">
+      <i class="ri-error-warning-fill text-xl text-rose-600 dark:text-rose-400"></i>
+      <span class="text-xs font-medium">{{ errorMessage() }}</span>
+    </div>
+    <button (click)="errorMessage.set('')" class="text-rose-600 dark:text-rose-400 hover:opacity-75 cursor-pointer">
+      <i class="ri-close-line text-lg"></i>
+    </button>
+  </div>
+
+  <!-- Reusable Common Data Table Component -->
+  <app-data-table
+    [title]="'Academic Sessions'"
+    [subtitle]="'Define academic years and manage active session periods.'"
+    [breadcrumb]="'School Setup / Academic Sessions'"
+    [overviewTitle]="'Academic Sessions overview'"
+    [statCards]="statCards()"
+    [columns]="tableColumns"
+    [data]="sessions()"
+    [searchPlaceholder]="'Search sessions...'"
+    [addButtonLabel]="'Add Session'"
+    [permissionCode]="'school.academic_sessions.view'"
+    [addModalTitle]="'Add Academic Session'"
+    [addModalSubtitle]="'Define a new academic session with start/end duration and operating status.'"
+    [editModalTitle]="'Edit Academic Session'"
+    [addFormFields]="dynamicFormFields"
+    [rowActions]="tableRowActions"
+    (formSubmit)="onFormSubmit($event)"
+    (rowAction)="onRowAction($event)"
+    (refresh)="fetchSessions()"
+    (helpClick)="isHelpModalOpen.set(true)"
+  ></app-data-table>
+
+  <!-- ─── Interactive Step-by-Step Help Modal ──────────────────────────────── -->
+  <div
+    *ngIf="isHelpModalOpen()"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in"
+  >
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg">
+            <i class="ri-question-line"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white font-['Outfit']">
+              Academic Sessions — Step-by-Step Guide
+            </h2>
+            <p class="text-xs text-slate-400">
+              Understanding academic years, current term switching, and data retention.
+            </p>
+          </div>
+        </div>
+        <button
+          (click)="isHelpModalOpen.set(false)"
+          class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <i class="ri-close-line text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Modal Steps Body -->
+      <div class="p-6 overflow-y-auto space-y-5 text-xs text-slate-600 dark:text-slate-300">
+        
+        <div class="flex items-start gap-3.5">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center flex-shrink-0 text-xs">
+            1
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-1">What is an Academic Session?</h3>
+            <p class="leading-relaxed">
+              An Academic Session defines the official operating academic calendar year (e.g. <strong>2026-27</strong>). All classes, section allocations, student enrollments, exam records, and fee schedules are bound to an academic session.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3.5">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center flex-shrink-0 text-xs">
+            2
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-1">Adding a New Session</h3>
+            <p class="leading-relaxed">
+              Click the <strong>+ Add Session</strong> button to define a new year. Enter the name (e.g. <code>2027-28</code>), specify the starting date (e.g. 1st April) and ending date (e.g. 31st March).
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3.5">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center flex-shrink-0 text-xs">
+            3
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-1">Designating the Current Active Session</h3>
+            <p class="leading-relaxed">
+              Only one session can be marked as <strong>Current</strong> at any given time. Setting a session as Current switches the institution's primary active view across all student and teacher dashboards.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3.5">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center flex-shrink-0 text-xs">
+            4
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-1">Archiving Past Sessions</h3>
+            <p class="leading-relaxed">
+              When an academic term concludes, you can archive it from the row action menu. Archived sessions preserve historical grade sheets and transcripts while keeping the active workspace clean.
+            </p>
+          </div>
+        </div>
+
+        <!-- Pro Tip Box -->
+        <div class="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 flex items-center gap-3">
+          <i class="ri-lightbulb-line text-blue-600 text-lg flex-shrink-0"></i>
+          <span class="text-[11px] text-blue-800 dark:text-blue-300">
+            <strong>Pro Tip:</strong> Use the <strong>Columns</strong> and <strong>Export</strong> buttons on the toolbar to customize and export your institutional calendar records to Excel/CSV anytime.
+          </span>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 flex justify-end">
+        <button
+          type="button"
+          (click)="isHelpModalOpen.set(false)"
+          class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-sm shadow-blue-500/20 cursor-pointer"
+        >
+          Got it, close guide
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Delete Confirmation Modal ────────────────────────────────────────── -->
+  <div
+    *ngIf="isDeleteModalOpen()"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in"
+  >
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md p-6 space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto text-2xl">
+        <i class="ri-delete-bin-line"></i>
+      </div>
+
+      <div class="text-center space-y-1">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white font-['Outfit']">
+          Delete Academic Session?
+        </h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Are you sure you want to delete session <strong class="text-slate-900 dark:text-white">{{ deletingSession()?.name }}</strong>? This action cannot be undone.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-center gap-3 pt-2">
+        <button
+          type="button"
+          (click)="isDeleteModalOpen.set(false)"
+          class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          (click)="confirmDelete()"
+          [disabled]="isDeleting()"
+          class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm shadow-rose-500/20 cursor-pointer flex items-center gap-1.5"
+        >
+          <span *ngIf="isDeleting()" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>Delete Session</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

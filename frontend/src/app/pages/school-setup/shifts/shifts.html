@@ -1,0 +1,670 @@
+<div class="space-y-6" (click)="closeActionMenu()">
+  <!-- Toast & Error Notifications -->
+  @if (toastMessage()) {
+    <div
+      class="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-600 text-white shadow-xl shadow-emerald-950/20 animate-in fade-in slide-in-from-bottom-3 duration-200"
+    >
+      <i class="ri-checkbox-circle-fill text-lg"></i>
+      <span class="text-sm font-medium">{{ toastMessage() }}</span>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div
+      class="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-rose-600 text-white shadow-xl shadow-rose-950/20 animate-in fade-in slide-in-from-bottom-3 duration-200"
+    >
+      <i class="ri-error-warning-fill text-lg"></i>
+      <span class="text-sm font-medium">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Page Header & Breadcrumb -->
+  <div class="space-y-1">
+    <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+      <span>School Setup</span>
+      <i class="ri-arrow-right-s-line text-slate-400 text-xs"></i>
+      <span class="text-slate-800 dark:text-slate-200 font-medium">Shifts</span>
+    </nav>
+    <h1 class="text-2xl font-bold font-outfit text-slate-900 dark:text-white tracking-tight">
+      Shifts
+    </h1>
+    <p class="text-sm text-slate-500 dark:text-slate-400">
+      Configure morning, evening, and custom school shifts.
+    </p>
+  </div>
+
+  <!-- Shifts Overview KPI Section (Matching Screenshot 1) -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-3.5">
+    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+      Shifts overview
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      <!-- TOTAL -->
+      <div class="relative bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 rounded-xl p-3.5 pl-4 overflow-hidden">
+        <div class="absolute left-0 top-0 bottom-0 w-1 bg-indigo-600"></div>
+        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          TOTAL
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 font-outfit">
+          {{ totalCount() }}
+        </div>
+      </div>
+
+      <!-- ACTIVE -->
+      <div class="relative bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 rounded-xl p-3.5 pl-4 overflow-hidden">
+        <div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500"></div>
+        <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+          ACTIVE
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 font-outfit">
+          {{ activeCount() }}
+        </div>
+      </div>
+
+      <!-- INACTIVE -->
+      <div class="relative bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 rounded-xl p-3.5 pl-4 overflow-hidden">
+        <div class="absolute left-0 top-0 bottom-0 w-1 bg-amber-500"></div>
+        <div class="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+          INACTIVE
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 font-outfit">
+          {{ inactiveCount() }}
+        </div>
+      </div>
+
+      <!-- ARCHIVED -->
+      <div class="relative bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 rounded-xl p-3.5 pl-4 overflow-hidden">
+        <div class="absolute left-0 top-0 bottom-0 w-1 bg-slate-400 dark:bg-slate-500"></div>
+        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          ARCHIVED
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 font-outfit">
+          {{ archivedCount() }}
+        </div>
+      </div>
+
+      <!-- IN VIEW -->
+      <div class="relative bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 rounded-xl p-3.5 pl-4 overflow-hidden">
+        <div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-600"></div>
+        <div class="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+          IN VIEW
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 font-outfit">
+          {{ inViewCount() }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Toolbar & Filter Shell (Matching Screenshot 1) -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-3">
+    <!-- Top Row: Search and Action Buttons -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <!-- Search Input -->
+      <div class="relative flex-1 max-w-sm">
+        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Search shifts..."
+          class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-colors"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            (click)="searchQuery.set('')"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+          >
+            <i class="ri-close-line text-xs"></i>
+          </button>
+        }
+      </div>
+
+      <!-- Actions Group -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- + Add Shift Button (Single '+' Icon only) -->
+        <button
+          type="button"
+          (click)="openAddModal()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs transition-colors cursor-pointer"
+        >
+          <i class="ri-add-line text-base font-bold"></i>
+          <span>Add Shift</span>
+        </button>
+
+        <!-- Views Button -->
+        <div class="relative inline-block text-left">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors cursor-pointer"
+          >
+            <i class="ri-eye-line text-sm text-slate-400"></i>
+            <span>Views</span>
+            <span class="text-slate-400">•</span>
+            <span class="text-slate-500 dark:text-slate-400 font-normal">Default</span>
+          </button>
+        </div>
+
+        <!-- Columns Button -->
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors cursor-pointer"
+        >
+          <i class="ri-layout-column-line text-sm text-blue-600 dark:text-blue-400"></i>
+          <span>Columns</span>
+        </button>
+
+        <!-- Reports Button -->
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors cursor-pointer"
+        >
+          <i class="ri-bar-chart-2-line text-sm text-slate-400"></i>
+          <span>Reports</span>
+        </button>
+
+        <!-- Export Dropdown Button -->
+        <button
+          type="button"
+          (click)="exportCSV()"
+          class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors cursor-pointer"
+          title="Export CSV"
+        >
+          <i class="ri-download-2-line text-sm text-slate-400"></i>
+          <span>Export</span>
+          <i class="ri-arrow-down-s-line text-xs text-slate-400"></i>
+        </button>
+
+        <!-- Import Button -->
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors cursor-pointer"
+        >
+          <i class="ri-upload-2-line text-sm text-slate-400"></i>
+          <span>Import</span>
+          <i class="ri-arrow-down-s-line text-xs text-slate-400"></i>
+        </button>
+
+        <!-- Print Icon -->
+        <button
+          type="button"
+          (click)="printList()"
+          class="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+          title="Print Shifts"
+        >
+          <i class="ri-printer-line text-base"></i>
+        </button>
+
+        <!-- Refresh Icon -->
+        <button
+          type="button"
+          (click)="loadShifts()"
+          class="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+          title="Refresh Shifts"
+        >
+          <i class="ri-refresh-line text-base" [class.animate-spin]="isLoading()"></i>
+        </button>
+
+        <!-- More Icon -->
+        <button
+          type="button"
+          class="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+        >
+          <i class="ri-more-2-fill text-base"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Chips Row (Matching Screenshot 1) -->
+    <div class="flex items-center gap-2.5 pt-1 border-t border-slate-100 dark:border-slate-800 flex-wrap">
+      <!-- ARCHIVED Filter Chip -->
+      <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 text-xs text-slate-700 dark:text-slate-300">
+        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">ARCHIVED</span>
+        <select
+          [ngModel]="filterArchived()"
+          (ngModelChange)="filterArchived.set($event)"
+          class="bg-transparent border-none text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer pr-1"
+        >
+          <option value="HIDE">Hide Archived</option>
+          <option value="SHOW">Show Archived</option>
+          <option value="ONLY">Only Archived</option>
+        </select>
+      </div>
+
+      <!-- VISIBILITY Filter Chip -->
+      <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 text-xs text-slate-700 dark:text-slate-300">
+        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">VISIBILITY</span>
+        <select
+          [ngModel]="filterVisibility()"
+          (ngModelChange)="filterVisibility.set($event)"
+          class="bg-transparent border-none text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer pr-1"
+        >
+          <option value="ACTIVE_VIEW">Active View</option>
+          <option value="ALL">All Statuses</option>
+          <option value="INACTIVE_VIEW">Inactive View</option>
+        </select>
+      </div>
+
+      <!-- Selected Counter Badge if any -->
+      @if (selectedIds().size > 0) {
+        <span class="ml-auto text-xs font-medium text-blue-600 dark:text-blue-400">
+          {{ selectedIds().size }} selected
+        </span>
+      }
+    </div>
+  </div>
+
+  <!-- Shifts Data Table (Matching Screenshot 1) -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/60 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <!-- Row Checkbox Header -->
+            <th class="py-3.5 px-4 w-10">
+              <input
+                type="checkbox"
+                [checked]="isAllSelected()"
+                (change)="toggleSelectAll()"
+                class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500/30 cursor-pointer"
+              />
+            </th>
+            <th class="py-3.5 px-4 font-bold">SHIFT</th>
+            <th class="py-3.5 px-4 font-bold">TYPE</th>
+            <th class="py-3.5 px-4 font-bold">HOURS</th>
+            <th class="py-3.5 px-4 font-bold">STATUS</th>
+            <th class="py-3.5 px-4 w-12 text-center"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+          @if (isLoading()) {
+            <tr>
+              <td colspan="6" class="py-12 text-center text-slate-400 dark:text-slate-500">
+                <i class="ri-loader-4-line text-2xl animate-spin inline-block text-blue-600 mb-2"></i>
+                <p>Loading shifts...</p>
+              </td>
+            </tr>
+          } @else if (filteredShifts().length === 0) {
+            <tr>
+              <td colspan="6" class="py-16 text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mb-3">
+                  <i class="ri-time-line"></i>
+                </div>
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  No shifts found
+                </h3>
+                <p class="text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto mt-1 mb-4">
+                  Define your morning, evening, or custom academic shifts to configure daily schedules.
+                </p>
+                <button
+                  type="button"
+                  (click)="openAddModal()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer"
+                >
+                  <i class="ri-add-line font-bold"></i>
+                  <span>Add First Shift</span>
+                </button>
+              </td>
+            </tr>
+          } @else {
+            @for (shift of filteredShifts(); track shift.id) {
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors group">
+                <!-- Row Checkbox -->
+                <td class="py-3 px-4 w-10">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedIds().has(shift.id)"
+                    (change)="toggleSelect(shift.id)"
+                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500/30 cursor-pointer"
+                  />
+                </td>
+
+                <!-- SHIFT -->
+                <td class="py-3 px-4">
+                  <div class="font-semibold text-slate-900 dark:text-white cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition-colors" (click)="openEditModal(shift)">
+                    {{ shift.name }}
+                  </div>
+                  @if (shift.code && shift.code !== shift.name) {
+                    <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+                      {{ shift.code }}
+                    </div>
+                  }
+                </td>
+
+                <!-- TYPE -->
+                <td class="py-3 px-4 text-slate-600 dark:text-slate-300">
+                  {{ shift.shiftType || '—' }}
+                </td>
+
+                <!-- HOURS -->
+                <td class="py-3 px-4 text-slate-600 dark:text-slate-300">
+                  @if (shift.hoursDisplay && shift.hoursDisplay !== '—') {
+                    <span>{{ shift.hoursDisplay }}</span>
+                  } @else if (shift.startTimeStr && shift.endTimeStr) {
+                    <span>{{ shift.startTimeStr }} - {{ shift.endTimeStr }}</span>
+                  } @else {
+                    <span>—</span>
+                  }
+                </td>
+
+                <!-- STATUS -->
+                <td class="py-3 px-4">
+                  <span
+                    [class]="getStatusBadgeClass(shift.isArchived ? 'ARCHIVED' : shift.status)"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                  >
+                    {{ shift.isArchived ? 'Archived' : (shift.status === 'ACTIVE' || shift.isActive ? 'Active' : 'Inactive') }}
+                  </span>
+                </td>
+
+                <!-- Actions Menu Button -->
+                <td class="py-3 px-4 text-center relative">
+                  <button
+                    type="button"
+                    (click)="toggleActionMenu(shift.id, $event)"
+                    class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title="Actions"
+                  >
+                    <i class="ri-more-2-fill text-base"></i>
+                  </button>
+
+                  <!-- Popover Dropdown Menu -->
+                  @if (activeActionMenuId() === shift.id) {
+                    <div
+                      (click)="$event.stopPropagation()"
+                      class="absolute right-4 top-10 w-44 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg z-20 py-1 text-left animate-in fade-in zoom-in-95 duration-150"
+                    >
+                      <button
+                        type="button"
+                        (click)="openEditModal(shift)"
+                        class="w-full px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                      >
+                        <i class="ri-edit-line text-blue-600"></i>
+                        <span>Edit Shift</span>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleStatus(shift)"
+                        class="w-full px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                      >
+                        <i class="ri-toggle-line text-emerald-600"></i>
+                        <span>{{ shift.status === 'ACTIVE' ? 'Set Inactive' : 'Set Active' }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleArchive(shift)"
+                        class="w-full px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                      >
+                        <i class="ri-archive-line text-amber-600"></i>
+                        <span>{{ shift.isArchived ? 'Restore' : 'Archive' }}</span>
+                      </button>
+                      <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                      <button
+                        type="button"
+                        (click)="confirmDelete(shift)"
+                        class="w-full px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2"
+                      >
+                        <i class="ri-delete-bin-line"></i>
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table Footer (Matching Screenshot 1) -->
+    <div class="p-3.5 border-t border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <div>
+        <span>{{ selectedIds().size }} selected</span>
+        <span class="mx-1.5">•</span>
+        <span>{{ filteredShifts().length }} visible</span>
+        <span class="mx-3">Rows</span>
+        <select class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-0.5 text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          disabled
+          class="p-1 rounded-md border border-slate-200 dark:border-slate-700 text-slate-300 dark:text-slate-600 cursor-not-allowed"
+        >
+          <i class="ri-arrow-left-s-line text-sm"></i>
+        </button>
+        <span class="px-2 font-medium text-slate-700 dark:text-slate-300">1</span>
+        <button
+          type="button"
+          disabled
+          class="p-1 rounded-md border border-slate-200 dark:border-slate-700 text-slate-300 dark:text-slate-600 cursor-not-allowed"
+        >
+          <i class="ri-arrow-right-s-line text-sm"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT SHIFT MODAL (Matching Screenshot 2) -->
+  @if (isModalOpen()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+      (click)="closeModal()"
+    >
+      <div
+        class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150"
+        (click)="$event.stopPropagation()"
+      >
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white font-outfit">
+            {{ editingShift() ? 'Edit Shift' : 'Add Shift' }}
+          </h3>
+          <button
+            type="button"
+            (click)="closeModal()"
+            class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 rounded-lg"
+          >
+            <i class="ri-close-line text-xl"></i>
+          </button>
+        </div>
+
+        <!-- Modal Form (2-column grid matching Screenshot 2) -->
+        <form (ngSubmit)="saveShift()" class="p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Shift Name * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Shift Name <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                [ngModel]="formName()"
+                (ngModelChange)="formName.set($event)"
+                name="shiftName"
+                required
+                placeholder="Shift - 1"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+              />
+            </div>
+
+            <!-- Shift Type * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Shift Type <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <select
+                  [ngModel]="formShiftType()"
+                  (ngModelChange)="formShiftType.set($event)"
+                  name="shiftType"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-9"
+                >
+                  <option value="Morning">Morning</option>
+                  <option value="Evening">Evening</option>
+                  <option value="Custom">Custom</option>
+                </select>
+                <i class="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-base"></i>
+              </div>
+            </div>
+
+            <!-- Start Time * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Start Time <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <input
+                  type="time"
+                  [ngModel]="formStartTime()"
+                  (ngModelChange)="formStartTime.set($event)"
+                  name="startTime"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all pr-10"
+                />
+                <i class="ri-time-line absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none"></i>
+              </div>
+            </div>
+
+            <!-- End Time * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                End Time <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <input
+                  type="time"
+                  [ngModel]="formEndTime()"
+                  (ngModelChange)="formEndTime.set($event)"
+                  name="endTime"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all pr-10"
+                />
+                <i class="ri-time-line absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none"></i>
+              </div>
+            </div>
+
+            <!-- Late Threshold * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Late Threshold <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <input
+                  type="time"
+                  [ngModel]="formLateThreshold()"
+                  (ngModelChange)="formLateThreshold.set($event)"
+                  name="lateThreshold"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all pr-10"
+                />
+                <i class="ri-time-line absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none"></i>
+              </div>
+            </div>
+
+            <!-- Status * -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Status <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <select
+                  [ngModel]="formStatus()"
+                  (ngModelChange)="formStatus.set($event)"
+                  name="status"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-9"
+                >
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+                <i class="ri-arrow-down-s-line absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-base"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Actions Footer -->
+          <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              (click)="closeModal()"
+              class="px-5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="isSaving()"
+              class="px-5 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+            >
+              @if (isSaving()) {
+                <i class="ri-loader-4-line animate-spin"></i>
+              }
+              <span>{{ editingShift() ? 'Save Changes' : 'Add Shift' }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- DELETE CONFIRMATION MODAL -->
+  @if (isDeleteModalOpen() && deletingShift()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+      (click)="closeDeleteModal()"
+    >
+      <div
+        class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 space-y-4 animate-in zoom-in-95 duration-150"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0 text-xl">
+            <i class="ri-error-warning-line"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Delete Shift</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Are you sure you want to delete <strong class="text-slate-800 dark:text-slate-200">{{ deletingShift()?.name }}</strong>?
+            </p>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          This action will permanently delete this academic shift. Class mappings tied to this shift may need reallocation.
+        </p>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button
+            type="button"
+            (click)="closeDeleteModal()"
+            class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="deleteShift()"
+            [disabled]="isSaving()"
+            class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-colors disabled:opacity-50 flex items-center gap-1.5"
+          >
+            @if (isSaving()) {
+              <i class="ri-loader-4-line animate-spin"></i>
+            }
+            <span>Delete Shift</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+

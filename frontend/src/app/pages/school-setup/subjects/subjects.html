@@ -1,0 +1,605 @@
+<div class="min-h-screen bg-slate-50/50 dark:bg-slate-950 p-6 space-y-6" (click)="activeActionMenuId.set(null)">
+  <!-- Toast Notification -->
+  @if (toastMessage()) {
+    <div class="fixed top-5 right-5 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium animate-in fade-in slide-in-from-top-2">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+      </svg>
+      <span>{{ toastMessage() }}</span>
+    </div>
+  }
+
+  <!-- Header & Breadcrumbs (Matches Screenshot 5) -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
+        <span>School Setup</span>
+        <span>/</span>
+        <span class="font-medium text-slate-800 dark:text-slate-200">Subjects</span>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        Subjects
+      </h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        Curriculum subjects used across Timetable, Homework, Exams, and Attendance.
+      </p>
+    </div>
+  </div>
+
+  <!-- Search Box Container (Matches Screenshot 5) -->
+  <div class="p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-2">
+    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+      Search
+    </label>
+    <div class="relative w-full">
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Search subjects by code or name..."
+        class="w-full px-3.5 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition"
+      />
+    </div>
+  </div>
+
+  <!-- Action Bar / Toolbar (Matches Screenshot 5) -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- Category Quick Filters -->
+    <div class="flex items-center gap-1.5 overflow-x-auto py-1">
+      <button
+        (click)="filterCategory.set('ALL')"
+        class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+        [ngClass]="filterCategory() === 'ALL' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50'"
+      >
+        All Categories
+      </button>
+      @for (cat of categories(); track cat.id) {
+        <button
+          (click)="filterCategory.set(cat.id)"
+          class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+          [ngClass]="filterCategory() === cat.id ? 'bg-blue-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50'"
+        >
+          {{ cat.name }}
+        </button>
+      }
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-2">
+      <!-- Add Subject Button -->
+      <button
+        (click)="openCreateDrawer()"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Add Subject</span>
+      </button>
+
+      <!-- Views Dropdown -->
+      <div class="relative">
+        <select
+          [ngModel]="filterView()"
+          (ngModelChange)="filterView.set($event)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors shadow-sm focus:outline-none"
+        >
+          <option value="ALL">Views · All Subjects</option>
+          <option value="ACTIVE">Views · Active Only</option>
+          <option value="ARCHIVED">Views · Archived Only</option>
+        </select>
+      </div>
+
+      <!-- Columns Button -->
+      <button
+        (click)="isColumnModalOpen.set(true)"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors shadow-sm"
+      >
+        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+        </svg>
+        <span>Columns</span>
+      </button>
+
+      <!-- Export CSV -->
+      <button
+        (click)="exportCsv()"
+        title="Export CSV"
+        class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors shadow-sm"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+      </button>
+
+      <!-- Refresh -->
+      <button
+        (click)="loadSubjects()"
+        title="Refresh"
+        class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors shadow-sm"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Subjects Table (Matches Screenshot 5) -->
+  <div class="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+        <thead class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 uppercase text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <tr>
+            <th class="w-10 px-4 py-3">
+              <input
+                type="checkbox"
+                [checked]="allSelected()"
+                (change)="toggleSelectAll()"
+                class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+              />
+            </th>
+            @if (visibleColumns()['code']) {
+              <th class="px-4 py-3 tracking-wider">CODE</th>
+            }
+            @if (visibleColumns()['name']) {
+              <th class="px-4 py-3 tracking-wider">SUBJECT NAME</th>
+            }
+            @if (visibleColumns()['shortName']) {
+              <th class="px-4 py-3 tracking-wider">SHORT NAME</th>
+            }
+            @if (visibleColumns()['category']) {
+              <th class="px-4 py-3 tracking-wider">CATEGORY</th>
+            }
+            @if (visibleColumns()['status']) {
+              <th class="px-4 py-3 tracking-wider">STATUS</th>
+            }
+            @if (visibleColumns()['description']) {
+              <th class="px-4 py-3 tracking-wider">DESCRIPTION</th>
+            }
+            <th class="w-12 px-4 py-3 text-right"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+          @if (isLoading()) {
+            @for (i of [1,2,3]; track i) {
+              <tr class="animate-pulse">
+                <td class="px-4 py-3"><div class="h-4 w-4 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="h-6 w-16 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="h-6 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="h-6 w-16 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="h-6 w-20 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="h-6 w-16 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="h-6 w-40 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"></td>
+              </tr>
+            }
+          } @else if (paginatedSubjects().length > 0) {
+            @for (subj of paginatedSubjects(); track subj.id) {
+              <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                <td class="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedIds().has(subj.id)"
+                    (change)="toggleSelectRow(subj.id)"
+                    class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+                  />
+                </td>
+                @if (visibleColumns()['code']) {
+                  <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                    <div class="px-2.5 py-1 inline-block rounded-md bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 font-mono text-xs">
+                      {{ subj.code }}
+                    </div>
+                  </td>
+                }
+                @if (visibleColumns()['name']) {
+                  <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">
+                    <div class="px-2.5 py-1 inline-block rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700">
+                      {{ subj.name }}
+                    </div>
+                  </td>
+                }
+                @if (visibleColumns()['shortName']) {
+                  <td class="px-4 py-3 text-slate-600 dark:text-slate-400">
+                    <div class="px-2.5 py-1 inline-block rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700 min-w-[50px]">
+                      {{ subj.shortName || '—' }}
+                    </div>
+                  </td>
+                }
+                @if (visibleColumns()['category']) {
+                  <td class="px-4 py-3">
+                    <div class="px-2.5 py-1 inline-block rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700">
+                      <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+                        {{ subj.category || 'Unassigned' }}
+                      </span>
+                    </div>
+                  </td>
+                }
+                @if (visibleColumns()['status']) {
+                  <td class="px-4 py-3">
+                    <span
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold"
+                      [ngClass]="(subj.status === 'ACTIVE' || (subj.isActive && !subj.isArchived))
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'"
+                    >
+                      <span
+                        class="w-1.5 h-1.5 rounded-full"
+                        [ngClass]="(subj.status === 'ACTIVE' || (subj.isActive && !subj.isArchived)) ? 'bg-emerald-500' : 'bg-slate-400'"
+                      ></span>
+                      {{ subj.status === 'ACTIVE' || (subj.isActive && !subj.isArchived) ? 'Active' : (subj.isArchived ? 'Archived' : 'Inactive') }}
+                    </span>
+                  </td>
+                }
+                @if (visibleColumns()['description']) {
+                  <td class="px-4 py-3 text-slate-500 dark:text-slate-400 max-w-xs truncate">
+                    <div class="px-2.5 py-1 inline-block rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700 w-full truncate">
+                      {{ subj.description || '—' }}
+                    </div>
+                  </td>
+                }
+                <td class="px-4 py-3 text-right relative">
+                  <button
+                    (click)="toggleActionMenu(subj.id, $event)"
+                    class="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                    </svg>
+                  </button>
+
+                  <!-- Row Action Popup Menu -->
+                  @if (activeActionMenuId() === subj.id) {
+                    <div
+                      class="absolute right-4 top-8 z-30 w-40 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 text-xs text-left"
+                      (click)="$event.stopPropagation()"
+                    >
+                      <button
+                        (click)="openEditDrawer(subj)"
+                        class="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                      >
+                        <svg class="w-3.5 h-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                        Edit Subject
+                      </button>
+                      <button
+                        (click)="toggleStatus(subj)"
+                        class="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                      >
+                        <svg class="w-3.5 h-3.5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                        </svg>
+                        {{ subj.isActive ? 'Mark Inactive' : 'Mark Active' }}
+                      </button>
+                      <button
+                        (click)="toggleArchive(subj)"
+                        class="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                      >
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                        </svg>
+                        {{ subj.isArchived ? 'Restore' : 'Archive' }}
+                      </button>
+                      <button
+                        (click)="confirmDelete(subj)"
+                        class="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Delete
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          } @else {
+            <tr>
+              <td colspan="8" class="text-center py-12 text-slate-500 dark:text-slate-400">
+                <div class="max-w-sm mx-auto space-y-2">
+                  <p class="font-medium text-slate-800 dark:text-slate-200">No subjects found</p>
+                  <p class="text-xs">Click "+ Add Subject" to create your curriculum subjects.</p>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table Footer (Matches Screenshot 5) -->
+    <div class="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900">
+      <div>
+        <span>{{ selectedCount() }} selected</span>
+        <span class="mx-1.5">·</span>
+        <span>{{ filteredSubjects().length }} visible</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span>Rows</span>
+        <select
+          [ngModel]="rowsPerPage()"
+          (ngModelChange)="rowsPerPage.set($event)"
+          class="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded text-xs text-slate-700 dark:text-slate-300 focus:outline-none"
+        >
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+          <option [ngValue]="100">100</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Slide-Over Drawer: "Create Subject" / "Edit Subject" (Matches Screenshot 5 exactly) -->
+  @if (isDrawerOpen()) {
+    <div class="fixed inset-0 z-50 overflow-hidden bg-slate-900/50 backdrop-blur-sm flex justify-end animate-in fade-in">
+      <div
+        class="w-full max-w-md h-full bg-white dark:bg-slate-900 shadow-2xl flex flex-col justify-between border-l border-slate-200 dark:border-slate-800 transform transition-transform animate-in slide-in-from-right duration-200"
+        (click)="$event.stopPropagation()"
+      >
+        <!-- Drawer Header -->
+        <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">
+              {{ editingSubject() ? 'Edit Subject' : 'Create Subject' }}
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Add a curriculum subject
+            </p>
+          </div>
+          <button
+            (click)="closeDrawer()"
+            class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Drawer Body Fields -->
+        <div class="p-6 space-y-4 overflow-y-auto flex-1">
+          @if (errorMessage()) {
+            <div class="p-3 text-xs bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-400 rounded-lg">
+              {{ errorMessage() }}
+            </div>
+          }
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              Subject Code <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              [ngModel]="formCode()"
+              (ngModelChange)="formCode.set($event)"
+              placeholder="e.g. MATH"
+              class="w-full px-3.5 py-2 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              Subject Name <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              [ngModel]="formName()"
+              (ngModelChange)="formName.set($event)"
+              placeholder="e.g. Mathematics"
+              class="w-full px-3.5 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              Short Name
+            </label>
+            <input
+              type="text"
+              [ngModel]="formShortName()"
+              (ngModelChange)="formShortName.set($event)"
+              placeholder="e.g. Math"
+              class="w-full px-3.5 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              Category
+            </label>
+            <select
+              [ngModel]="formCategory()"
+              (ngModelChange)="formCategory.set($event)"
+              class="w-full px-3.5 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="Core">Core</option>
+              <option value="Elective">Elective</option>
+              <option value="Co-curricular">Co-curricular</option>
+              <option value="Language">Language</option>
+              @for (cat of categories(); track cat.id) {
+                @if (cat.name !== 'Core' && cat.name !== 'Elective' && cat.name !== 'Co-curricular' && cat.name !== 'Language') {
+                  <option [value]="cat.name">{{ cat.name }} ({{ cat.code }})</option>
+                }
+              }
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              Status <span class="text-rose-500">*</span>
+            </label>
+            <select
+              [ngModel]="formStatus()"
+              (ngModelChange)="formStatus.set($event)"
+              class="w-full px-3.5 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              Description
+            </label>
+            <textarea
+              [ngModel]="formDescription()"
+              (ngModelChange)="formDescription.set($event)"
+              rows="4"
+              placeholder="Optional description"
+              class="w-full px-3.5 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Drawer Footer (Matches Screenshot 5) -->
+        <div class="p-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3 bg-white dark:bg-slate-900">
+          <button
+            type="button"
+            (click)="closeDrawer()"
+            class="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="saveSubject()"
+            [disabled]="isSaving()"
+            class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg shadow-sm transition"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>{{ isSaving() ? 'Saving...' : (editingSubject() ? 'Save Changes' : 'Create Subject') }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Delete Modal -->
+  @if (isDeleteModalOpen()) {
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="relative w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+        <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+          <div class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Delete Subject</h2>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-300">
+          Are you sure you want to delete subject
+          <span class="font-semibold text-slate-900 dark:text-white">"{{ deletingSubject()?.name }} ({{ deletingSubject()?.code }})"</span>?
+          This cannot be undone.
+        </p>
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            (click)="closeDeleteModal()"
+            class="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="deleteSubject()"
+            [disabled]="isSaving()"
+            class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg transition"
+          >
+            {{ isSaving() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Columns Selection Modal -->
+  @if (isColumnModalOpen()) {
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="relative w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white">Customize Columns</h2>
+          <button (click)="isColumnModalOpen.set(false)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              [checked]="visibleColumns()['code']"
+              (change)="visibleColumns.update(c => ({ ...c, code: !c['code'] }))"
+              class="rounded border-slate-300 dark:border-slate-700 text-blue-600"
+            />
+            <span>Subject Code</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              [checked]="visibleColumns()['name']"
+              (change)="visibleColumns.update(c => ({ ...c, name: !c['name'] }))"
+              class="rounded border-slate-300 dark:border-slate-700 text-blue-600"
+            />
+            <span>Subject Name</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              [checked]="visibleColumns()['shortName']"
+              (change)="visibleColumns.update(c => ({ ...c, shortName: !c['shortName'] }))"
+              class="rounded border-slate-300 dark:border-slate-700 text-blue-600"
+            />
+            <span>Short Name</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              [checked]="visibleColumns()['category']"
+              (change)="visibleColumns.update(c => ({ ...c, category: !c['category'] }))"
+              class="rounded border-slate-300 dark:border-slate-700 text-blue-600"
+            />
+            <span>Category</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              [checked]="visibleColumns()['status']"
+              (change)="visibleColumns.update(c => ({ ...c, status: !c['status'] }))"
+              class="rounded border-slate-300 dark:border-slate-700 text-blue-600"
+            />
+            <span>Status</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              [checked]="visibleColumns()['description']"
+              (change)="visibleColumns.update(c => ({ ...c, description: !c['description'] }))"
+              class="rounded border-slate-300 dark:border-slate-700 text-blue-600"
+            />
+            <span>Description</span>
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+          <button
+            type="button"
+            (click)="isColumnModalOpen.set(false)"
+            class="px-4 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition"
+          >
+            Apply
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+

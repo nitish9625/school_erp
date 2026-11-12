@@ -1,0 +1,403 @@
+<div class="space-y-6">
+  <!-- 1. DJANGO SUPER ADMIN DASHBOARD -->
+  @if (isSuperAdmin()) {
+    <div class="space-y-6">
+      <!-- Superadmin Hero Banner -->
+      <div class="p-6 md:p-8 rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-xl border border-blue-500/20 relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 border border-blue-400/30 text-blue-200">
+              <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
+              DJANGO SUPER ADMINISTRATOR CONTROL CENTER
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight font-outfit">
+              Master System Control & Multi-Tenant Directory
+            </h1>
+            <p class="text-xs md:text-sm text-slate-300 max-w-2xl leading-relaxed">
+              Logged in as Django Superuser (<code class="text-blue-300">{{ user()?.username }}</code>).
+              You have global root access across all schools, institutes, companies, and database models.
+            </p>
+          </div>
+
+          <!-- Direct Link to Django Unfold Admin -->
+          <a 
+            href="/admin/"
+            target="_blank"
+            class="app-btn-primary"
+          >
+            <app-icon name="dashboard" [size]="16" />
+            <span>Open Django Admin Dashboard ↗</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Superadmin Tenant Organizations Directory -->
+      <div class="app-card p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white font-outfit">
+              Registered Organizations & Companies (Multi-Tenant Directory)
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Each organization functions like an independent company with isolated employees and students.
+            </p>
+          </div>
+          <span class="app-badge app-badge-primary">
+            {{ allOrganizations().length }} Active Organizations
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          @for (org of allOrganizations(); track org.id) {
+            <div class="app-card p-5 space-y-3">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider"
+                    [class.bg-sky-100]="org.orgType === 'SCHOOL'"
+                    [class.text-sky-700]="org.orgType === 'SCHOOL'"
+                    [class.bg-purple-100]="org.orgType === 'INSTITUTE'"
+                    [class.text-purple-700]="org.orgType === 'INSTITUTE'"
+                    [class.bg-emerald-100]="org.orgType === 'COMPANY'"
+                    [class.text-emerald-700]="org.orgType === 'COMPANY'"
+                  >
+                    {{ org.orgType }}
+                  </span>
+                  <h4 class="text-sm font-bold text-slate-900 dark:text-white font-outfit mt-1">{{ org.name }}</h4>
+                  <span class="text-xs font-mono text-blue-600 dark:text-blue-400 font-semibold">{{ org.code }}</span>
+                </div>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              </div>
+
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                {{ org.tagline || 'Multi-Tenant educational/corporate institution.' }}
+              </p>
+
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <div class="bg-slate-50 dark:bg-slate-900/60 p-2 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[10px] text-slate-400 font-bold uppercase">Staff & Faculty</span>
+                  <p class="font-extrabold text-slate-900 dark:text-slate-100 text-sm">{{ org.employeeCount }}</p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-900/60 p-2 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[10px] text-slate-400 font-bold uppercase">Students</span>
+                  <p class="font-extrabold text-slate-900 dark:text-slate-100 text-sm">{{ org.studentCount }}</p>
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="col-span-3 text-center py-6 text-slate-400 text-xs">
+              Loading multi-tenant organizations directory...
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- 2. ORGANIZATION ADMINISTRATOR (SCHOOL / INSTITUTE / COMPANY ADMIN) -->
+  @if (isOrgAdmin()) {
+    <div class="space-y-6">
+      <!-- Org Admin Hero -->
+      <div class="p-6 md:p-8 rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 border border-blue-400/30 text-blue-200">
+              <app-icon name="building" [size]="14" />
+              <span>{{ currentOrg()?.orgType || 'ORGANIZATION' }} ADMINISTRATOR WORKSPACE</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight font-outfit">
+              {{ currentOrg()?.name }} ({{ currentOrg()?.code }})
+            </h1>
+            <p class="text-xs md:text-sm text-blue-200/90 max-w-2xl leading-relaxed">
+              Welcome, <strong>{{ user()?.firstName }} {{ user()?.lastName }}</strong>.
+              You have full administrative governance over your organization's employees, students, roles, and accessible menus.
+            </p>
+          </div>
+
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-blue-950/60 border border-blue-400/30 text-xs font-semibold text-blue-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Tenant Workspace: {{ currentOrg()?.code }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="app-stat-card">
+          <div class="app-stat-icon app-stat-icon-blue">
+            <i class="ri-user-star-line"></i>
+          </div>
+          <div class="flex-1">
+            <span class="app-stat-label">Employed Faculty & Staff</span>
+            <div class="flex items-baseline justify-between mt-0.5">
+              <span class="app-stat-value">{{ employees().length }} <span class="app-stat-unit">Employees</span></span>
+              <span class="app-badge app-badge-primary">Active</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Teachers & Professors</p>
+          </div>
+        </div>
+
+        <div class="app-stat-card">
+          <div class="app-stat-icon app-stat-icon-emerald">
+            <i class="ri-graduation-cap-line"></i>
+          </div>
+          <div class="flex-1">
+            <span class="app-stat-label">Enrolled Students</span>
+            <div class="flex items-baseline justify-between mt-0.5">
+              <span class="app-stat-value">{{ students().length }} <span class="app-stat-unit">Students</span></span>
+              <span class="app-badge app-badge-success">Active</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Scholars & Trainees</p>
+          </div>
+        </div>
+
+        <div class="app-stat-card">
+          <div class="app-stat-icon app-stat-icon-cyan">
+            <i class="ri-function-line"></i>
+          </div>
+          <div class="flex-1">
+            <span class="app-stat-label">Active Modules</span>
+            <div class="flex items-baseline justify-between mt-0.5">
+              <span class="app-stat-value">{{ menuService.filteredMenu().length }} <span class="app-stat-unit">Modules</span></span>
+              <span class="app-badge app-badge-accent">Assigned</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Active menus in navigation</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Member Management Tabs (Employees vs Students) -->
+      <div class="app-card p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white font-outfit">
+              Organization Directory ({{ currentOrg()?.name }})
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Manage your institution's workforce and student body.
+            </p>
+          </div>
+
+          <!-- View Switcher -->
+          <div class="app-tab-container">
+            <button 
+              (click)="activeMemberView.set('EMPLOYEES')"
+              [class]="activeMemberView() === 'EMPLOYEES' ? 'app-tab-btn-active' : 'app-tab-btn'"
+            >
+              Employees & Faculty ({{ employees().length }})
+            </button>
+            <button 
+              (click)="activeMemberView.set('STUDENTS')"
+              [class]="activeMemberView() === 'STUDENTS' ? 'app-tab-btn-active' : 'app-tab-btn'"
+            >
+              Enrolled Students ({{ students().length }})
+            </button>
+          </div>
+        </div>
+
+        <!-- Employees Table -->
+        @if (activeMemberView() === 'EMPLOYEES') {
+          <div class="app-table-wrapper">
+            <table class="app-table">
+              <thead class="app-table-thead">
+                <tr>
+                  <th class="app-table-th">Employee Name</th>
+                  <th class="app-table-th">Username / Login</th>
+                  <th class="app-table-th">Email Address</th>
+                  <th class="app-table-th">Assigned Role</th>
+                  <th class="app-table-th">Organization</th>
+                  <th class="app-table-th text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody class="app-table-tbody">
+                @for (emp of employees(); track emp.id) {
+                  <tr class="app-table-tr">
+                    <td class="app-table-td">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-[11px]">
+                          {{ emp.firstName?.charAt(0) || 'E' }}
+                        </div>
+                        <span class="font-bold text-slate-900 dark:text-slate-100">{{ emp.fullName }}</span>
+                      </div>
+                    </td>
+                    <td class="app-table-td font-mono text-slate-600 dark:text-slate-300 font-medium">{{ emp.username }}</td>
+                    <td class="app-table-td text-slate-500">{{ emp.email }}</td>
+                    <td class="app-table-td">
+                      <span class="app-badge app-badge-primary">
+                        {{ emp.role?.name || (emp.isOrgAdmin ? 'Org Administrator' : 'Staff') }}
+                      </span>
+                    </td>
+                    <td class="app-table-td font-mono text-xs text-blue-600 dark:text-blue-400 font-semibold">{{ currentOrg()?.code }}</td>
+                    <td class="app-table-td text-center">
+                      <span class="app-badge app-badge-success">Active</span>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="app-table-td text-center text-slate-400 py-8">
+                      No employees found for this organization.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <!-- Students Table -->
+        @if (activeMemberView() === 'STUDENTS') {
+          <div class="app-table-wrapper">
+            <table class="app-table">
+              <thead class="app-table-thead">
+                <tr>
+                  <th class="app-table-th">Student Name</th>
+                  <th class="app-table-th">Username / Login</th>
+                  <th class="app-table-th">Email Address</th>
+                  <th class="app-table-th">Student Role / Batch</th>
+                  <th class="app-table-th">Organization</th>
+                  <th class="app-table-th text-center">Enrollment</th>
+                </tr>
+              </thead>
+              <tbody class="app-table-tbody">
+                @for (std of students(); track std.id) {
+                  <tr class="app-table-tr">
+                    <td class="app-table-td">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-[11px]">
+                          {{ std.firstName?.charAt(0) || 'S' }}
+                        </div>
+                        <span class="font-bold text-slate-900 dark:text-slate-100">{{ std.fullName }}</span>
+                      </div>
+                    </td>
+                    <td class="app-table-td font-mono text-slate-600 dark:text-slate-300 font-medium">{{ std.username }}</td>
+                    <td class="app-table-td text-slate-500">{{ std.email }}</td>
+                    <td class="app-table-td">
+                      <span class="app-badge app-badge-success">
+                        {{ std.role?.name || 'Enrolled Student' }}
+                      </span>
+                    </td>
+                    <td class="app-table-td font-mono text-xs text-blue-600 dark:text-blue-400 font-semibold">{{ currentOrg()?.code }}</td>
+                    <td class="app-table-td text-center">
+                      <span class="app-badge app-badge-success">Enrolled ✓</span>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="app-table-td text-center text-slate-400 py-8">
+                      No students enrolled in this organization yet.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- 3. TEACHER / EMPLOYEE DASHBOARD -->
+  @if (isTeacher()) {
+    <div class="space-y-6">
+      <div class="p-6 md:p-8 rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 border border-blue-400/30 text-blue-200">
+              <app-icon name="briefcase" [size]="14" />
+              FACULTY & EMPLOYEE WORKSTATION
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight font-outfit">
+              Welcome, {{ user()?.firstName }} {{ user()?.lastName }}
+            </h1>
+            <p class="text-xs md:text-sm text-blue-200/90 max-w-2xl leading-relaxed">
+              Organization: <strong>{{ currentOrg()?.name }}</strong> ({{ currentOrg()?.code }}). 
+              Your sidebar menus and granular permissions are managed by your <strong>Organization Administrator</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teacher Actions -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="app-card p-5">
+          <div class="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
+            <app-icon name="school" [size]="16" />
+            <span>Assigned Batches / Classes</span>
+          </div>
+          <h4 class="text-xl font-bold text-slate-900 dark:text-white mt-2 font-outfit">Current Roster</h4>
+          <p class="text-[11px] text-slate-500 mt-1">{{ currentOrg()?.name }}</p>
+        </div>
+
+        <div class="app-card p-5">
+          <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
+            <app-icon name="calendar" [size]="16" />
+            <span>Attendance Status</span>
+          </div>
+          <h4 class="text-xl font-bold text-slate-900 dark:text-white mt-2 font-outfit">Active Today ✓</h4>
+          <p class="text-[11px] text-slate-500 mt-1">Permitted: Can Mark & Update</p>
+        </div>
+
+        <div class="app-card p-5">
+          <div class="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
+            <app-icon name="award" [size]="16" />
+            <span>Evaluations & Marks</span>
+          </div>
+          <h4 class="text-xl font-bold text-slate-900 dark:text-white mt-2 font-outfit">Grade Manager</h4>
+          <p class="text-[11px] text-slate-500 mt-1">Permitted: Can Edit & Export</p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- 4. STUDENT DASHBOARD -->
+  @if (isStudent()) {
+    <div class="space-y-6">
+      <div class="p-6 md:p-8 rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 border border-blue-400/30 text-blue-200">
+              <app-icon name="graduation-cap" [size]="14" />
+              STUDENT SCHOLAR PORTAL
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight font-outfit">
+              Welcome, {{ user()?.firstName }} {{ user()?.lastName }}
+            </h1>
+            <p class="text-xs md:text-sm text-blue-200/90 max-w-2xl leading-relaxed">
+              Enrolled Campus: <strong>{{ currentOrg()?.name }}</strong> ({{ currentOrg()?.code }}). 
+              You have read-only access to your attendance records, coursework, and evaluation reports.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Status Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="app-card p-5">
+          <div class="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
+            <app-icon name="graduation-cap" [size]="16" />
+            <span>Enrolled Institution</span>
+          </div>
+          <h4 class="text-xl font-bold text-slate-900 dark:text-white mt-2 font-outfit">{{ currentOrg()?.name }}</h4>
+          <p class="text-[11px] text-slate-500 mt-1">Code: {{ currentOrg()?.code }}</p>
+        </div>
+
+        <div class="app-card p-5">
+          <div class="flex items-center gap-2 text-sky-600 dark:text-sky-400 font-bold text-xs">
+            <app-icon name="calendar" [size]="16" />
+            <span>Attendance Percentage</span>
+          </div>
+          <h4 class="text-xl font-bold text-slate-900 dark:text-white mt-2 font-outfit">95.4% Present</h4>
+          <p class="text-[11px] text-slate-500 mt-1">View-only scholar record</p>
+        </div>
+
+        <div class="app-card p-5">
+          <div class="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xs">
+            <app-icon name="award" [size]="16" />
+            <span>Latest Report Card</span>
+          </div>
+          <h4 class="text-xl font-bold text-slate-900 dark:text-white mt-2 font-outfit">Grade A+ (Distinction)</h4>
+          <p class="text-[11px] text-slate-500 mt-1">Published by Department</p>
+        </div>
+      </div>
+    </div>
+  }
+</div>

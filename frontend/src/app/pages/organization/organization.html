@@ -1,0 +1,813 @@
+<div class="space-y-6">
+  <!-- Top Bar: Header, Organization Switcher (for SuperAdmin), and Actions -->
+  <div class="app-page-header">
+    <div class="flex items-center gap-3.5">
+      <div>
+        <div class="flex items-center gap-3">
+          <h1 class="app-page-title">
+            {{ organization()?.orgType === 'COMPANY' ? 'Company Profile' : (organization()?.orgType === 'INSTITUTE' ? 'Institute Profile' : 'School Profile') }}
+          </h1>
+          <span 
+            class="app-badge"
+            [class.app-badge-success]="organization()?.isActive !== false"
+            [class.app-badge-neutral]="organization()?.isActive === false"
+          >
+            {{ organization()?.isActive !== false ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+        <p class="app-page-subtitle">
+          Tenant Code: <span class="font-mono font-bold text-blue-600 dark:text-blue-400">{{ organization()?.code || 'N/A' }}</span> • Multi-Tenant Institutional Governance
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <!-- SuperAdmin Organization Switcher -->
+      @if (isSuperAdmin() && allOrganizations().length > 1) {
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/40 text-xs font-semibold text-blue-900 dark:text-blue-200 shadow-xs">
+          <app-icon name="building" [size]="14" svgClass="text-blue-600 dark:text-blue-400" />
+          <span>Switch Org:</span>
+          <select 
+            [value]="selectedOrgId()"
+            (change)="onOrgSwitch($event)"
+            class="bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer"
+          >
+            @for (org of allOrganizations(); track org.id) {
+              <option [value]="org.id">{{ org.name }} ({{ org.code }})</option>
+            }
+          </select>
+        </div>
+      }
+
+      <!-- Edit Profile Button (if admin logged in) -->
+      @if (canManageProfile()) {
+        <button 
+          (click)="openEditModal()"
+          class="app-btn-primary"
+        >
+          <app-icon name="edit" [size]="15" />
+          <span>Edit Profile</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State Indicator -->
+  @if (isLoading()) {
+    <div class="flex items-center justify-center p-12 text-slate-400 text-sm gap-2">
+      <div class="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      <span>Loading organization profile...</span>
+    </div>
+  } @else {
+    <!-- Main Content Grid (8 cols left, 4 cols right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- LEFT COLUMN (lg:col-span-8) -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- 1. Profile Hero Card -->
+        <div class="p-6 md:p-8 rounded-3xl app-card relative overflow-hidden">
+          <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+            
+            <!-- Large Monogram/Logo Container -->
+            <div class="relative flex-shrink-0 flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+              @if (organization()?.logo) {
+                <img 
+                  [src]="organization()?.logo!" 
+                  [alt]="organization()?.name" 
+                  class="w-full h-full object-cover rounded-2xl" 
+                />
+              } @else {
+                <span class="text-3xl sm:text-4xl font-black tracking-tight text-blue-600 dark:text-blue-400 font-outfit select-none">
+                  {{ getMonogram(organization()?.name) }}
+                </span>
+              }
+              <!-- Pulsing Active Dot -->
+              <span class="absolute -bottom-1 -right-1 flex h-4 w-4">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white dark:border-[#131d2e]"></span>
+              </span>
+            </div>
+
+            <!-- Profile Info & Badges -->
+            <div class="space-y-3 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight font-outfit truncate text-slate-900 dark:text-white">
+                  {{ organization()?.name || 'Institution Name' }}
+                </h2>
+                <span class="app-badge app-badge-success">
+                  {{ organization()?.isActive !== false ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+
+              <!-- Official Website Link -->
+              <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                <app-icon name="globe" [size]="14" svgClass="text-slate-400" />
+                @if (organization()?.website) {
+                  <a 
+                    [href]="organization()?.website!" 
+                    target="_blank" 
+                    class="text-blue-600 dark:text-blue-400 hover:underline truncate"
+                  >
+                    {{ organization()?.website }}
+                  </a>
+                } @else {
+                  <span>{{ organization()?.code?.toLowerCase() }}.institution.portal</span>
+                }
+              </div>
+
+              <!-- Pill Badges (Industry / Affiliation / Size / Est.) -->
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <span class="app-badge app-badge-primary">
+                  {{ organization()?.affiliationBoard || (organization()?.orgType === 'SCHOOL' ? 'K-12 Education' : 'Higher Education') }}
+                </span>
+                <span class="app-badge app-badge-neutral">
+                  {{ (organization()?.studentCount || 0) + (organization()?.employeeCount || 0) }} Total Members
+                </span>
+                <span class="app-badge app-badge-purple">
+                  Est. {{ organization()?.establishedYear || 'N/A' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. About Institution Card -->
+        <div class="p-6 rounded-3xl app-card space-y-4">
+          <div class="flex items-center gap-2.5 text-blue-600 dark:text-blue-400">
+            <app-icon name="info" [size]="18" />
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              About {{ organization()?.orgType === 'COMPANY' ? 'Company' : 'Institution' }}
+            </h3>
+          </div>
+
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
+            {{ organization()?.tagline || 'No institution description or motto provided yet. You can add a detailed overview, leadership mission statement, and operational guidelines.' }}
+          </p>
+
+          <!-- Leadership info banner -->
+          @if (organization()?.principalOrDirectorName) {
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                  <app-icon name="briefcase" [size]="16" />
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                    {{ organization()?.orgType === 'SCHOOL' ? 'Principal' : (organization()?.orgType === 'INSTITUTE' ? 'Director / Dean' : 'Executive Head') }}
+                  </span>
+                  <p class="font-bold text-slate-900 dark:text-white text-sm">{{ organization()?.principalOrDirectorName }}</p>
+                </div>
+              </div>
+              @if (organization()?.principalOrDirectorEmail) {
+                <a 
+                  [href]="'mailto:' + organization()?.principalOrDirectorEmail" 
+                  class="text-blue-600 dark:text-blue-400 hover:underline font-mono text-[11px] self-start sm:self-auto"
+                >
+                  {{ organization()?.principalOrDirectorEmail }} ↗
+                </a>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- 3. Contact Information Card -->
+        <div class="p-6 rounded-3xl app-card space-y-4">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+            Contact Information
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            
+            <!-- Tile 1: Email Address -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5 hover:border-blue-500/50 transition-colors">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+                <app-icon name="mail" [size]="18" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Email Address</span>
+                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate" [title]="organization()?.email || 'N/A'">
+                  {{ organization()?.email || 'contact@institution.edu' }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Tile 2: Phone Number -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5 hover:border-emerald-500/50 transition-colors">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+                <app-icon name="phone" [size]="18" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Phone Number</span>
+                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                  {{ organization()?.phone || 'Not provided' }}
+                  @if (organization()?.alternatePhone) {
+                    <span class="text-slate-400 font-normal"> / {{ organization()?.alternatePhone }}</span>
+                  }
+                </p>
+              </div>
+            </div>
+
+            <!-- Tile 3: Legal Name -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5 hover:border-purple-500/50 transition-colors">
+              <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-shrink-0">
+                <app-icon name="building" [size]="18" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Legal Entity Name</span>
+                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate" [title]="organization()?.name || 'N/A'">
+                  {{ organization()?.name }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Tile 4: Registration Number -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5 hover:border-amber-500/50 transition-colors">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+                <app-icon name="hash" [size]="18" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Registration / Board ID</span>
+                <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                  {{ organization()?.registrationNumber || organization()?.affiliationNumber || organization()?.code }}
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 4. Legal & Operational Parameters -->
+        <div class="p-6 rounded-3xl app-card space-y-4">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+            Taxation & System Parameters
+          </h3>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+              <span class="text-[10px] text-slate-400 font-bold uppercase block">GSTIN / Tax ID</span>
+              <p class="font-mono font-bold text-blue-600 dark:text-blue-400 text-xs mt-1">
+                {{ organization()?.taxOrGstNumber || 'Unregistered' }}
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+              <span class="text-[10px] text-slate-400 font-bold uppercase block">PAN / Tax Number</span>
+              <p class="font-mono font-bold text-blue-600 dark:text-blue-400 text-xs mt-1">
+                {{ organization()?.panNumber || 'N/A' }}
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+              <span class="text-[10px] text-slate-400 font-bold uppercase block">Currency Code</span>
+              <p class="font-bold text-slate-900 dark:text-white text-xs mt-1">
+                {{ organization()?.currencyCode || 'INR' }} (₹)
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+              <span class="text-[10px] text-slate-400 font-bold uppercase block">Timezone</span>
+              <p class="font-bold text-slate-900 dark:text-white text-xs mt-1 truncate" [title]="organization()?.timezone || 'Asia/Kolkata'">
+                {{ organization()?.timezone || 'Asia/Kolkata' }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN (lg:col-span-4) -->
+      <div class="lg:col-span-4 space-y-6">
+
+        <!-- 1. Quick Stats Card -->
+        <div class="p-6 rounded-3xl app-card space-y-5">
+          <div class="flex items-center gap-2.5 text-blue-600 dark:text-blue-400">
+            <app-icon name="bar-chart" [size]="18" />
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              Quick Stats
+            </h3>
+          </div>
+
+          <div class="space-y-4">
+            
+            <!-- Industry / Sector -->
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <app-icon name="briefcase" [size]="16" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Sector / Type</span>
+                <p class="text-xs font-bold text-slate-900 dark:text-white">
+                  {{ organization()?.orgType === 'SCHOOL' ? 'K-12 School Education' : (organization()?.orgType === 'INSTITUTE' ? 'Higher Education & Research' : 'Corporate Enterprise') }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Size / Members -->
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <app-icon name="users" [size]="16" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Community Size</span>
+                <p class="text-xs font-bold text-slate-900 dark:text-white">
+                  {{ organization()?.studentCount || 0 }} Students • {{ organization()?.employeeCount || 0 }} Staff
+                </p>
+              </div>
+            </div>
+
+            <!-- Established Year -->
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <app-icon name="calendar" [size]="16" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Established Year</span>
+                <p class="text-xs font-bold text-slate-900 dark:text-white">
+                  {{ organization()?.establishedYear || 'Not Specified' }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Subscribed Menus / Modules -->
+            <div class="flex items-start gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <app-icon name="shield" [size]="16" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">ERP Modules Enabled</span>
+                <p class="text-xs font-bold text-blue-600 dark:text-blue-400">
+                  {{ organization()?.menuCount || 0 }} Subscribed Modules
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 2. Location Card -->
+        <div class="p-6 rounded-3xl app-card space-y-4">
+          <div class="flex items-center gap-2.5 text-amber-500">
+            <app-icon name="map-pin" [size]="18" />
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              Campus Location
+            </h3>
+          </div>
+
+          <!-- Full Address String -->
+          <div class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+            <p class="font-bold text-slate-900 dark:text-white mb-1">{{ organization()?.name }}</p>
+            <p>{{ organization()?.addressLine1 || 'Campus Building / Street' }}</p>
+            @if (organization()?.addressLine2) {
+              <p>{{ organization()?.addressLine2 }}</p>
+            }
+            <p>
+              {{ organization()?.cityName || 'New Delhi' }}, 
+              {{ organization()?.stateName || 'Delhi' }}, 
+              {{ organization()?.countryName || 'India' }}
+              @if (organization()?.postalCode) {
+                - {{ organization()?.postalCode }}
+              }
+            </p>
+          </div>
+
+          <!-- Stylized Map Visual Tile -->
+          <div class="relative h-44 rounded-2xl bg-gradient-to-br from-slate-900 via-[#101726] to-slate-950 border border-slate-800 overflow-hidden flex flex-col items-center justify-center p-4 text-center">
+            <!-- Map Grid Lines Background -->
+            <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(#3b82f6 1px, transparent 1px); background-size: 16px 16px;"></div>
+
+            <!-- Pulsing Radar Map Pin -->
+            <div class="relative z-10 flex flex-col items-center gap-2">
+              <div class="relative flex items-center justify-center">
+                <span class="animate-ping absolute inline-flex h-10 w-10 rounded-full bg-blue-500 opacity-40"></span>
+                <div class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/50">
+                  <app-icon name="map-pin" [size]="18" />
+                </div>
+              </div>
+              <span class="text-xs font-bold text-white">Institution Location</span>
+              <span class="text-[10px] text-slate-400 font-mono">{{ organization()?.cityName || 'Primary Campus' }}, {{ organization()?.countryName || 'Global' }}</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  }
+</div>
+
+<!-- ========================================== -->
+<!-- EDIT ORGANIZATION MODAL (FOR ADMIN USERS)  -->
+<!-- ========================================== -->
+@if (isEditModalOpen()) {
+  <div class="app-modal-overlay">
+    <div class="app-modal-panel max-w-3xl">
+      
+      <!-- Modal Header -->
+      <div class="app-modal-header">
+        <div>
+          <h2 class="text-lg font-bold font-outfit text-slate-900 dark:text-white">
+            Manage Organization Profile
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Edit institutional details, affiliation, contact information, and location.
+          </p>
+        </div>
+        <button 
+          (click)="closeEditModal()" 
+          class="text-slate-400 hover:text-slate-700 dark:hover:text-white"
+        >
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <!-- Feedback Alerts -->
+      @if (saveSuccess()) {
+        <div class="mx-6 mt-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
+          <app-icon name="check" [size]="16" />
+          <span>{{ saveSuccess() }}</span>
+        </div>
+      }
+      @if (saveError()) {
+        <div class="mx-6 mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-center gap-2">
+          <app-icon name="info" [size]="16" />
+          <span>{{ saveError() }}</span>
+        </div>
+      }
+
+      <!-- Modal Tabs -->
+      <div class="flex items-center gap-1 px-6 pt-4 border-b border-slate-100 dark:border-slate-800 overflow-x-auto text-xs font-bold">
+        <button 
+          (click)="activeEditTab.set('BASIC')"
+          class="px-4 py-2 border-b-2 transition-all cursor-pointer"
+          [class.border-blue-600]="activeEditTab() === 'BASIC'"
+          [class.text-blue-600]="activeEditTab() === 'BASIC'"
+          [class.border-transparent]="activeEditTab() !== 'BASIC'"
+          [class.text-slate-500]="activeEditTab() !== 'BASIC'"
+        >
+          1. Basic Identity
+        </button>
+        <button 
+          (click)="activeEditTab.set('ACADEMIC')"
+          class="px-4 py-2 border-b-2 transition-all cursor-pointer"
+          [class.border-blue-600]="activeEditTab() === 'ACADEMIC'"
+          [class.text-blue-600]="activeEditTab() === 'ACADEMIC'"
+          [class.border-transparent]="activeEditTab() !== 'ACADEMIC'"
+          [class.text-slate-500]="activeEditTab() !== 'ACADEMIC'"
+        >
+          2. Board & Leadership
+        </button>
+        <button 
+          (click)="activeEditTab.set('CONTACT')"
+          class="px-4 py-2 border-b-2 transition-all cursor-pointer"
+          [class.border-blue-600]="activeEditTab() === 'CONTACT'"
+          [class.text-blue-600]="activeEditTab() === 'CONTACT'"
+          [class.border-transparent]="activeEditTab() !== 'CONTACT'"
+          [class.text-slate-500]="activeEditTab() !== 'CONTACT'"
+        >
+          3. Contact & Web
+        </button>
+        <button 
+          (click)="activeEditTab.set('LOCATION')"
+          class="px-4 py-2 border-b-2 transition-all cursor-pointer"
+          [class.border-blue-600]="activeEditTab() === 'LOCATION'"
+          [class.text-blue-600]="activeEditTab() === 'LOCATION'"
+          [class.border-transparent]="activeEditTab() !== 'LOCATION'"
+          [class.text-slate-500]="activeEditTab() !== 'LOCATION'"
+        >
+          4. Campus Location
+        </button>
+        <button 
+          (click)="activeEditTab.set('LEGAL')"
+          class="px-4 py-2 border-b-2 transition-all cursor-pointer"
+          [class.border-blue-600]="activeEditTab() === 'LEGAL'"
+          [class.text-blue-600]="activeEditTab() === 'LEGAL'"
+          [class.border-transparent]="activeEditTab() !== 'LEGAL'"
+          [class.text-slate-500]="activeEditTab() !== 'LEGAL'"
+        >
+          5. Tax & Settings
+        </button>
+      </div>
+
+      <!-- Tab Content Forms -->
+      <div class="app-modal-body">
+        
+        <!-- TAB 1: BASIC -->
+        @if (activeEditTab() === 'BASIC') {
+          <div class="space-y-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Institution Name *</label>
+              <input 
+                type="text" 
+                [(ngModel)]="editModel.name" 
+                placeholder="e.g. Delhi Public School"
+                class="app-input"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Institution Code *</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.code" 
+                  placeholder="e.g. SCH-001"
+                  class="app-input font-mono"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Institution Type</label>
+                <select 
+                  [(ngModel)]="editModel.orgType"
+                  class="app-input cursor-pointer"
+                >
+                  <option value="SCHOOL">School (K-12 Education)</option>
+                  <option value="INSTITUTE">Institute (Higher Ed / Coaching)</option>
+                  <option value="COMPANY">Company (Enterprise / Corporate)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Motto / Tagline</label>
+              <input 
+                type="text" 
+                [(ngModel)]="editModel.tagline" 
+                placeholder="e.g. Service Before Self • K-12 Excellence"
+                class="app-input"
+              />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Established Year</label>
+              <input 
+                type="number" 
+                [(ngModel)]="editModel.establishedYear" 
+                placeholder="e.g. 1998"
+                class="app-input"
+              />
+            </div>
+          </div>
+        }
+
+        <!-- TAB 2: ACADEMIC & LEADERSHIP -->
+        @if (activeEditTab() === 'ACADEMIC') {
+          <div class="space-y-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Affiliation Board / Accrediting University</label>
+              <input 
+                type="text" 
+                [(ngModel)]="editModel.affiliationBoard" 
+                placeholder="e.g. CBSE / ICSE / AICTE / Cambridge"
+                class="app-input"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Society / Trust Registration No.</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.registrationNumber" 
+                  placeholder="e.g. REG-DEL-8921"
+                  class="app-input"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Board Affiliation Number</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.affiliationNumber" 
+                  placeholder="e.g. CBSE-DEL-9912"
+                  class="app-input"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Principal / Director Name</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.principalOrDirectorName" 
+                  placeholder="e.g. Dr. R. K. Sharma"
+                  class="app-input"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Principal / Director Email</label>
+                <input 
+                  type="email" 
+                  [(ngModel)]="editModel.principalOrDirectorEmail" 
+                  placeholder="principal@institution.edu"
+                  class="app-input"
+                />
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- TAB 3: CONTACT & WEB -->
+        @if (activeEditTab() === 'CONTACT') {
+          <div class="space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Email Address</label>
+                <input 
+                  type="email" 
+                  [(ngModel)]="editModel.email" 
+                  placeholder="contact@institution.edu"
+                  class="app-input"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Phone Number</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.phone" 
+                  placeholder="+91 11 2789 4500"
+                  class="app-input"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Alternate / Emergency Phone</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.alternatePhone" 
+                  placeholder="+91 11 2789 4501"
+                  class="app-input"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Official Website URL</label>
+                <input 
+                  type="url" 
+                  [(ngModel)]="editModel.website" 
+                  placeholder="https://institution.edu"
+                  class="app-input"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Logo Image URL</label>
+              <input 
+                type="text" 
+                [(ngModel)]="editModel.logo" 
+                placeholder="https://example.com/logo.png"
+                class="app-input"
+              />
+            </div>
+          </div>
+        }
+
+        <!-- TAB 4: LOCATION -->
+        @if (activeEditTab() === 'LOCATION') {
+          <div class="space-y-4 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Address Line 1 (Street / Campus Address)</label>
+              <input 
+                type="text" 
+                [(ngModel)]="editModel.addressLine1" 
+                placeholder="e.g. Sector 12, Main Institutional Area"
+                class="app-input"
+              />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Address Line 2 (Area / Landmark)</label>
+              <input 
+                type="text" 
+                [(ngModel)]="editModel.addressLine2" 
+                placeholder="e.g. Near Tech Park"
+                class="app-input"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">City</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.cityName" 
+                  placeholder="e.g. New Delhi"
+                  class="app-input"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">State</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.stateName" 
+                  placeholder="e.g. Delhi"
+                  class="app-input"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Country</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.countryName" 
+                  placeholder="e.g. India"
+                  class="app-input"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Postal Code (PIN)</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.postalCode" 
+                  placeholder="e.g. 110001"
+                  class="app-input"
+                />
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- TAB 5: LEGAL & REGIONAL SETTINGS -->
+        @if (activeEditTab() === 'LEGAL') {
+          <div class="space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">GSTIN / Tax ID</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.taxOrGstNumber" 
+                  placeholder="e.g. 07AAAAA0000A1Z5"
+                  class="app-input font-mono"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">PAN Number</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.panNumber" 
+                  placeholder="e.g. AAACD1234F"
+                  class="app-input font-mono"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Currency Code</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.currencyCode" 
+                  placeholder="INR"
+                  class="app-input"
+                />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Timezone</label>
+                <input 
+                  type="text" 
+                  [(ngModel)]="editModel.timezone" 
+                  placeholder="Asia/Kolkata"
+                  class="app-input"
+                />
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  [(ngModel)]="editModel.isActive" 
+                  class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 accent-blue-600 cursor-pointer"
+                />
+                <span class="font-bold text-slate-900 dark:text-white">Active in ERP System</span>
+              </label>
+            </div>
+          </div>
+        }
+
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="app-modal-footer">
+        <button 
+          (click)="closeEditModal()"
+          class="app-btn-outline"
+        >
+          Cancel
+        </button>
+        <button 
+          (click)="saveProfile()"
+          [disabled]="isSaving()"
+          class="app-btn-primary disabled:opacity-50"
+        >
+          @if (isSaving()) {
+            <div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+            <span>Saving Changes...</span>
+          } @else {
+            <app-icon name="check" [size]="15" />
+            <span>Save Profile</span>
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}

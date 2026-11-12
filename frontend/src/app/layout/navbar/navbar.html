@@ -1,0 +1,83 @@
+<header class="sticky top-0 z-20 flex items-center justify-between h-20 px-6 bg-white/90 dark:bg-[#111726]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-200">
+  <!-- Left: Institution Identity (Link to Organization Profile) -->
+  <a routerLink="/organization" class="flex items-center gap-3 group hover:opacity-90 transition-all cursor-pointer">
+    <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white shadow-sm shadow-blue-500/20 group-hover:scale-105 transition-transform">
+      <app-icon [name]="isSchool() ? 'school' : 'building'" [size]="16" />
+    </div>
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-bold text-slate-900 dark:text-white tracking-tight group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+          {{ currentOrg()?.name || 'School ERP' }}
+        </span>
+        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          {{ currentOrg()?.code || 'CAMPUS' }}
+        </span>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+        {{ currentOrg()?.affiliationBoard || 'Campus Portal' }} • <span class="text-blue-600 dark:text-blue-400 font-semibold group-hover:underline">View Profile ↗</span>
+      </p>
+    </div>
+  </a>
+
+
+  <!-- Right: User Profile & Actions -->
+  <div class="flex items-center gap-3 sm:gap-4">
+    <!-- Fullscreen Toggle Button -->
+    <button
+      type="button"
+      (click)="toggleFullscreen()"
+      [title]="isFullscreen() ? 'Exit Full Screen' : 'Full Screen View'"
+      class="flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shadow-xs cursor-pointer"
+    >
+      @if (isFullscreen()) {
+        <i class="ri-fullscreen-exit-line text-base"></i>
+      } @else {
+        <i class="ri-fullscreen-line text-base"></i>
+      }
+    </button>
+
+    <!-- Dark / Light Theme Toggle Button -->
+    <button
+      id="theme-toggle-btn"
+      type="button"
+      (click)="themeService.toggleTheme()"
+      [title]="themeService.isDarkMode() ? 'Switch to Light Theme' : 'Switch to Dark Theme'"
+      class="relative flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shadow-xs cursor-pointer group"
+    >
+      @if (themeService.isDarkMode()) {
+        <!-- Sun icon for switching to light -->
+        <i class="ri-sun-line text-base text-amber-400 group-hover:rotate-45 transition-transform duration-300"></i>
+      } @else {
+        <!-- Moon icon for switching to dark -->
+        <i class="ri-moon-line text-base text-slate-600 group-hover:-rotate-12 transition-transform duration-300"></i>
+      }
+    </button>
+
+    <!-- User identity card -->
+    <div class="flex items-center gap-3">
+      <img 
+        [src]="authService.currentUser()?.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80'" 
+        alt="Avatar"
+        class="w-9 h-9 rounded-full object-cover ring-2 ring-blue-500/20 shadow-xs"
+      />
+
+      <div class="hidden sm:block text-left">
+        <p class="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 leading-snug">
+          {{ authService.currentUser()?.firstName }} {{ authService.currentUser()?.lastName }}
+        </p>
+        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+          {{ authService.currentUser()?.role?.name || (authService.currentUser()?.isOrgAdmin ? 'Administrator' : 'User') }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Sign Out button -->
+    <button 
+      (click)="authService.logout()"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 hover:border-rose-200 dark:hover:border-rose-500/20 transition-colors"
+    >
+      <app-icon name="log-out" [size]="14" />
+      <span>Sign Out</span>
+    </button>
+  </div>
+</header>
