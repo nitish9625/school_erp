@@ -1,0 +1,66 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+        <span>Curriculum & Learning</span>
+        <i class="ri-arrow-right-s-line text-xs"></i>
+        <span class="text-slate-800 dark:text-slate-200 font-semibold">Prescribed Books</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Class Prescribed Book Lists</h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        Official institutional textbooks, workbooks, publishers, ISBNs, and book bundle cost breakdowns.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <select
+        [ngModel]="selectedClass()"
+        (ngModelChange)="selectedClass.set($event)"
+        class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none"
+      >
+        <option value="Grade 5">Grade 5</option>
+        <option value="Grade 6">Grade 6</option>
+        <option value="Grade 10">Grade 10</option>
+      </select>
+
+      <button
+        (click)="printBookList()"
+        class="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition flex items-center gap-1.5"
+      >
+        <i class="ri-printer-line text-sm"></i>
+        <span>Print Book List</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Books Table -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+    <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+      <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ selectedClass() }} Recommended Book Bundle</h3>
+      <span class="text-xs font-bold text-emerald-600">Total Bundle Cost: ₹{{ totalCost() }}</span>
+    </div>
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+        <tr>
+          <th class="py-3 px-4">Subject</th>
+          <th class="py-3 px-4">Book Title</th>
+          <th class="py-3 px-4">Publisher</th>
+          <th class="py-3 px-4">ISBN</th>
+          <th class="py-3 px-4 text-right">MRP Price</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+        @for (b of filteredBooks(); track b.id) {
+          <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+            <td class="py-3 px-4 font-bold text-blue-600 dark:text-blue-400">{{ b.subject }}</td>
+            <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">{{ b.bookTitle }}</td>
+            <td class="py-3 px-4 text-slate-600 dark:text-slate-400">{{ b.publisher }}</td>
+            <td class="py-3 px-4 font-mono text-slate-500">{{ b.isbn }}</td>
+            <td class="py-3 px-4 font-bold text-slate-900 dark:text-white text-right">₹{{ b.price }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

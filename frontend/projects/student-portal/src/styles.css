@@ -1,0 +1,827 @@
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+/* ─── Base Layer & Typography ────────────────────────────────────────────── */
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    color: var(--color-text-main);
+    background-color: var(--color-canvas);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ─── 3-Color Design Token System ───────────────────────────────────────────
+   1. Primary Brand Blue (Authoritative Enterprise Blue)
+   2. Light Blue / Sky Accent (Secondary actions, badges, subtle highlights)
+   3. Canvas & Surface Slate (Crisp contrast surfaces, cards, tables, inputs)
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  /* Color 1: Primary Brand Blue */
+  --color-primary:         #2563eb; /* Royal / Electric Blue */
+  --color-primary-hover:   #1d4ed8;
+  --color-primary-active:  #1e40af;
+  --color-primary-subtle:  #eff6ff;
+  --color-primary-border:  #bfdbfe;
+  --color-primary-text:    #ffffff;
+
+  /* Color 2: Light Blue / Sky Accent */
+  --color-accent:          #0284c7;
+  --color-accent-hover:    #0369a1;
+  --color-accent-subtle:   #f0f9ff;
+  --color-accent-border:   #bae6fd;
+  --color-accent-text:     #0369a1;
+
+  /* Color 3: Neutral Surface & Canvas Slate */
+  --color-canvas:          #f8fafc;
+  --color-surface:         #ffffff;
+  --color-surface-subtle:  #f1f5f9;
+  --color-surface-hover:   #e2e8f0;
+  --color-border:          #e2e8f0;
+  --color-border-subtle:   #cbd5e1;
+
+  /* Text & Content */
+  --color-text-main:       #0f172a;
+  --color-text-sub:        #475569;
+  --color-text-muted:      #94a3b8;
+  --color-text-placeholder:#94a3b8;
+
+  /* Form Elements */
+  --color-input-bg:        #ffffff;
+  --color-input-border:    #cbd5e1;
+  --color-input-focus:     #2563eb;
+
+  /* Card Shadows */
+  --card-shadow:           0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
+  --card-shadow-hover:     0 4px 12px 0 rgba(37, 99, 235, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06);
+
+  /* Semantic Highlights */
+  --color-success-bg:      #ecfdf5;
+  --color-success-text:    #047857;
+  --color-success-border:  #a7f3d0;
+
+  --color-danger-bg:       #fff1f2;
+  --color-danger-text:     #be123c;
+  --color-danger-border:   #fecdd3;
+
+  --color-warning-bg:      #fffbeb;
+  --color-warning-text:    #b45309;
+  --color-warning-border:  #fde68a;
+
+  --color-purple-bg:       #faf5ff;
+  --color-purple-text:     #7e22ce;
+  --color-purple-border:   #e9d5ff;
+
+  /* Backward Compatibility mapping */
+  --bg-page:               var(--color-canvas);
+  --bg-card:               var(--color-surface);
+  --bg-card-2:             var(--color-surface-subtle);
+  --bg-card-3:             var(--color-surface);
+  --bg-input:              var(--color-input-bg);
+  --bg-modal:              var(--color-surface);
+  --border-color:          var(--color-border);
+  --border-muted:          var(--color-border-subtle);
+  --tx-primary:            var(--color-text-main);
+  --tx-secondary:          var(--color-text-sub);
+  --tx-muted:              var(--color-text-muted);
+  --tx-heading:            var(--color-text-main);
+  --tx-code:               var(--color-primary);
+}
+
+.dark {
+  /* Color 1: Primary Brand Blue (Dark) */
+  --color-primary:         #3b82f6;
+  --color-primary-hover:   #2563eb;
+  --color-primary-active:  #1d4ed8;
+  --color-primary-subtle:  rgba(59, 130, 246, 0.16);
+  --color-primary-border:  rgba(59, 130, 246, 0.35);
+  --color-primary-text:    #ffffff;
+
+  /* Color 2: Light Blue / Sky Accent (Dark) */
+  --color-accent:          #38bdf8;
+  --color-accent-hover:    #0284c7;
+  --color-accent-subtle:   rgba(56, 189, 248, 0.15);
+  --color-accent-border:   rgba(56, 189, 248, 0.3);
+  --color-accent-text:     #7dd3fc;
+
+  /* Color 3: Neutral Surface & Canvas Slate (Dark) */
+  --color-canvas:          #0b0f19;
+  --color-surface:         #131d2e;
+  --color-surface-subtle:  #172338;
+  --color-surface-hover:   #1e2f4a;
+  --color-border:          #1e293b;
+  --color-border-subtle:   #334155;
+
+  /* Text & Content (Dark) */
+  --color-text-main:       #f8fafc;
+  --color-text-sub:        #94a3b8;
+  --color-text-muted:      #64748b;
+  --color-text-placeholder:#475569;
+
+  /* Form Elements (Dark) */
+  --color-input-bg:        #172338;
+  --color-input-border:    #334155;
+  --color-input-focus:     #3b82f6;
+
+  /* Card Shadows (Dark) */
+  --card-shadow:           0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+  --card-shadow-hover:     0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+
+  /* Semantic Highlights (Dark) */
+  --color-success-bg:      rgba(16, 185, 129, 0.15);
+  --color-success-text:    #6ee7b7;
+  --color-success-border:  rgba(16, 185, 129, 0.3);
+
+  --color-danger-bg:       rgba(244, 63, 94, 0.15);
+  --color-danger-text:     #fda4af;
+  --color-danger-border:   rgba(244, 63, 94, 0.3);
+
+  --color-warning-bg:      rgba(245, 158, 11, 0.15);
+  --color-warning-text:    #fcd34d;
+  --color-warning-border:  rgba(245, 158, 11, 0.3);
+
+  --color-purple-bg:       rgba(168, 85, 247, 0.15);
+  --color-purple-text:     #d8b4fe;
+  --color-purple-border:   rgba(168, 85, 247, 0.3);
+
+  /* Backward Compatibility mapping */
+  --bg-page:               var(--color-canvas);
+  --bg-card:               var(--color-surface);
+  --bg-card-2:             var(--color-surface-subtle);
+  --bg-card-3:             var(--color-surface-subtle);
+  --bg-input:              var(--color-input-bg);
+  --bg-modal:              var(--color-surface);
+  --border-color:          var(--color-border);
+  --border-muted:          var(--color-border-subtle);
+  --tx-primary:            var(--color-text-main);
+  --tx-secondary:          var(--color-text-sub);
+  --tx-muted:              var(--color-text-muted);
+  --tx-heading:            var(--color-text-main);
+  --tx-code:               var(--color-primary);
+}
+
+/* ─── Global Component System (Tailwind v4 @layer components) ─────────────── */
+@layer components {
+/* 1. BUTTONS */
+.app-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer select-none active:scale-[0.98];
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  border: 1px solid transparent;
+}
+.app-btn-primary:hover {
+  background-color: var(--color-primary-hover);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.app-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer select-none active:scale-[0.98];
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-border);
+}
+.app-btn-secondary:hover {
+  background-color: var(--color-primary-border);
+}
+
+.app-btn-accent {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer select-none active:scale-[0.98];
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent-text);
+  border: 1px solid var(--color-accent-border);
+}
+.app-btn-accent:hover {
+  background-color: var(--color-accent-border);
+}
+
+.app-btn-outline {
+  @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer select-none active:scale-[0.98];
+  background-color: var(--color-surface);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border);
+}
+.app-btn-outline:hover {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-border-subtle);
+}
+
+.app-btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer select-none;
+  color: var(--color-text-sub);
+  background-color: transparent;
+}
+.app-btn-ghost:hover {
+  color: var(--color-text-main);
+  background-color: var(--color-surface-subtle);
+}
+
+.app-btn-danger {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer select-none active:scale-[0.98];
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
+}
+.app-btn-danger:hover {
+  filter: brightness(0.95);
+}
+
+.app-btn-sm {
+  @apply px-3 py-1.5 text-xs rounded-lg;
+}
+
+.app-btn-icon {
+  @apply inline-flex items-center justify-center w-8 h-8 rounded-lg text-sm transition-all cursor-pointer select-none;
+  color: var(--color-text-sub);
+  background-color: transparent;
+}
+.app-btn-icon:hover {
+  color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+}
+
+/* 2. CARDS & CONTAINERS */
+.app-card {
+  @apply rounded-2xl transition-all;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--card-shadow);
+  color: var(--color-text-main);
+}
+
+.app-card-elevated {
+  @apply rounded-2xl transition-all;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--card-shadow-hover);
+  color: var(--color-text-main);
+}
+
+.app-card-header {
+  @apply p-5 border-b flex items-center justify-between;
+  border-color: var(--color-border);
+}
+
+.app-card-body {
+  @apply p-5 space-y-4;
+}
+
+.app-card-footer {
+  @apply p-4 px-5 border-t flex items-center justify-between;
+  border-color: var(--color-border);
+  background-color: var(--color-surface-subtle);
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+/* 3. METRIC & STAT CARDS */
+.app-stat-card {
+  @apply p-4 rounded-2xl transition-all flex items-center gap-3.5;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--card-shadow);
+}
+.app-stat-card > div {
+  width: 100%;
+}
+.app-stat-card:not(:has(> div)):not(:has(> .app-stat-icon)) {
+  @apply flex-col items-start gap-1;
+}
+.app-stat-card:hover {
+  border-color: var(--color-primary-border);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.app-stat-icon {
+  @apply w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0;
+}
+.app-stat-icon-blue {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-border);
+}
+.app-stat-icon-cyan {
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent-text);
+  border: 1px solid var(--color-accent-border);
+}
+.app-stat-icon-rose {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
+}
+.app-stat-icon-emerald {
+  background-color: var(--color-success-bg);
+  color: var(--color-success-text);
+  border: 1px solid var(--color-success-border);
+}
+.app-stat-icon-purple {
+  background-color: var(--color-purple-bg);
+  color: var(--color-purple-text);
+  border: 1px solid var(--color-purple-border);
+}
+
+.app-stat-label {
+  @apply text-xs font-medium truncate;
+  color: var(--color-text-sub);
+}
+.app-stat-value {
+  @apply text-xl font-bold flex items-baseline gap-1;
+  color: var(--color-text-main);
+  font-family: 'Outfit', sans-serif;
+}
+.app-stat-unit {
+  @apply text-xs font-normal;
+  color: var(--color-text-muted);
+}
+
+/* 4. TABS NAVIGATION */
+.app-tab-container {
+  @apply p-1.5 rounded-2xl flex flex-wrap items-center gap-1.5 transition-all;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--card-shadow);
+}
+
+.app-tab-btn {
+  @apply px-4 py-2.5 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 cursor-pointer select-none;
+  color: var(--color-text-sub);
+  background-color: transparent;
+}
+.app-tab-btn:hover {
+  color: var(--color-text-main);
+  background-color: var(--color-surface-subtle);
+}
+
+.app-tab-btn-active,
+.app-tab-btn.active {
+  @apply px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer select-none shadow-sm;
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+.app-tab-btn.active:hover {
+  background-color: var(--color-primary-hover);
+  color: var(--color-primary-text);
+}
+
+.app-tab-pill {
+  @apply text-xs px-2 py-0.5 rounded-full font-medium;
+}
+.app-tab-btn-active .app-tab-pill {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+.app-tab-btn:not(.app-tab-btn-active) .app-tab-pill {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-sub);
+}
+
+/* 5. FILTER BARS & SEARCH */
+.app-filter-bar {
+  @apply p-3.5 rounded-2xl transition-all flex flex-col sm:flex-row items-center justify-between gap-3;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--card-shadow);
+}
+
+.app-input {
+  @apply w-full px-3.5 py-2 text-sm rounded-xl transition-all outline-none;
+  background-color: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  color: var(--color-text-main);
+}
+.app-input::placeholder {
+  color: var(--color-text-placeholder);
+}
+.app-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
+}
+
+.app-search-wrapper {
+  @apply relative w-full sm:w-80;
+}
+.app-search-input {
+  @apply w-full pl-9 pr-4 py-2 text-sm rounded-xl transition-all outline-none;
+  background-color: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  color: var(--color-text-main);
+}
+.app-search-input::placeholder {
+  color: var(--color-text-placeholder);
+}
+.app-search-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
+}
+.app-search-icon {
+  @apply absolute left-3 top-1/2 -translate-y-1/2 text-sm pointer-events-none;
+  color: var(--color-text-muted);
+}
+
+.app-select {
+  @apply px-3 py-2 text-xs font-medium rounded-xl transition-all outline-none cursor-pointer;
+  background-color: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  color: var(--color-text-main);
+}
+.app-select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-subtle);
+}
+
+/* 6. DATA TABLES */
+.app-table-wrapper {
+  @apply overflow-x-auto rounded-2xl transition-all;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--card-shadow);
+}
+
+.app-table,
+.overflow-x-auto > table:not(.no-app-table),
+.app-table-wrapper > table {
+  @apply w-full text-left border-collapse text-sm;
+}
+
+.app-table thead,
+.app-table-thead,
+.overflow-x-auto > table:not(.no-app-table) thead {
+  @apply border-b text-xs uppercase tracking-wider font-semibold;
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-border);
+  color: var(--color-text-sub);
+}
+
+.app-table th,
+.app-table-th,
+.overflow-x-auto > table:not(.no-app-table) th {
+  @apply py-3.5 px-4 font-semibold whitespace-nowrap;
+}
+
+.app-table tbody,
+.app-table-tbody,
+.overflow-x-auto > table:not(.no-app-table) tbody {
+  @apply divide-y;
+  border-color: var(--color-border);
+}
+.app-table tbody > tr,
+.app-table-tbody > tr,
+.overflow-x-auto > table:not(.no-app-table) tbody > tr {
+  @apply transition-colors border-b last:border-b-0;
+  border-color: var(--color-border);
+}
+
+.app-table-tr {
+  @apply transition-colors;
+}
+.app-table tbody > tr:hover,
+.app-table-tr:hover,
+.overflow-x-auto > table:not(.no-app-table) tbody > tr:hover {
+  background-color: var(--color-surface-subtle);
+}
+
+.app-table td,
+.app-table-td,
+.overflow-x-auto > table:not(.no-app-table) td {
+  @apply py-3.5 px-4 align-middle;
+  color: var(--color-text-main);
+}
+
+/* 7. BADGES & PILLS */
+.app-badge {
+  @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide border;
+}
+
+.app-badge-primary {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+  border-color: var(--color-primary-border);
+}
+
+.app-badge-accent {
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent-text);
+  border-color: var(--color-accent-border);
+}
+
+.app-badge-neutral {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-sub);
+  border-color: var(--color-border);
+}
+
+.app-badge-success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success-text);
+  border-color: var(--color-success-border);
+}
+
+.app-badge-danger {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
+}
+
+.app-badge-warning {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border-color: var(--color-warning-border);
+}
+
+.app-badge-purple {
+  background-color: var(--color-purple-bg);
+  color: var(--color-purple-text);
+  border-color: var(--color-purple-border);
+}
+
+/* 8. MODALS & DRAWERS */
+.app-modal-overlay {
+  @apply fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm;
+  background-color: rgba(15, 23, 42, 0.55);
+  animation: fadeIn 0.15s ease-out forwards;
+}
+
+
+.app-modal-panel {
+  @apply w-full max-w-xl rounded-3xl overflow-hidden transition-all;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+  color: var(--color-text-main);
+}
+
+.app-modal-header {
+  @apply p-6 border-b flex items-center justify-between;
+  border-color: var(--color-border);
+}
+
+.app-modal-body {
+  @apply p-6 space-y-4 max-h-[75vh] overflow-y-auto;
+}
+
+.app-modal-footer {
+  @apply p-4 px-6 border-t flex items-center justify-end gap-3;
+  border-color: var(--color-border);
+  background-color: var(--color-surface-subtle);
+}
+
+/* 9. PAGE HEADERS & TYPOGRAPHY HELPERS */
+.app-page-header {
+  @apply flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b;
+  border-color: var(--color-border);
+}
+
+.app-page-title {
+  @apply text-2xl font-bold tracking-tight flex items-center gap-2;
+  color: var(--color-text-main);
+  font-family: 'Outfit', sans-serif;
+}
+
+.app-page-subtitle {
+  @apply text-sm mt-0.5;
+  color: var(--color-text-sub);
+}
+
+.app-section-title {
+  @apply text-base font-semibold;
+  color: var(--color-text-main);
+}
+
+/* 10. FORM SWITCH / TOGGLE */
+.app-switch-btn {
+  @apply relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none;
+}
+.app-switch-thumb {
+  @apply pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out;
+}
+
+/* 11. SIDEBAR SYSTEM (Executive SaaS Standard) */
+.app-sidebar {
+  @apply relative flex flex-col h-screen transition-all duration-300 z-30 select-none;
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  color: var(--color-text-sub);
+}
+
+.app-sidebar-header {
+  @apply flex items-center justify-between h-20 px-4 border-b flex-shrink-0;
+  border-color: var(--color-border);
+}
+
+.app-sidebar-logo-tile {
+  @apply relative flex-shrink-0 flex items-center justify-center w-9 h-9 rounded-xl font-extrabold text-base text-white shadow-md shadow-blue-500/25 ring-1 ring-white/20 transition-transform duration-200;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+}
+.app-sidebar-logo-tile:hover {
+  transform: scale(1.05);
+}
+
+.app-sidebar-brand-title {
+  @apply font-bold text-base tracking-tight leading-none;
+  color: var(--color-text-main);
+  font-family: 'Outfit', sans-serif;
+}
+
+.app-sidebar-brand-subtitle {
+  @apply text-[11px] font-medium truncate mt-1 leading-none;
+  color: var(--color-text-muted);
+}
+
+.app-sidebar-toggle-btn {
+  @apply flex items-center justify-center w-8 h-8 rounded-lg transition-colors cursor-pointer;
+  color: var(--color-text-sub);
+}
+.app-sidebar-toggle-btn:hover {
+  color: var(--color-text-main);
+  background-color: var(--color-surface-subtle);
+}
+
+/* Quick Navigation / Search Input */
+.app-sidebar-search-container {
+  @apply p-3 pb-2 flex-shrink-0;
+}
+
+.app-sidebar-search-box {
+  @apply relative flex items-center rounded-xl border transition-all;
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-border);
+}
+.app-sidebar-search-box:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
+}
+
+.app-sidebar-search-input {
+  @apply w-full pl-8 pr-12 py-2 text-xs rounded-xl bg-transparent transition-all;
+  color: var(--color-text-main);
+}
+.app-sidebar-search-input::placeholder {
+  color: var(--color-text-muted);
+}
+.app-sidebar-search-input:focus {
+  outline: none;
+}
+
+.app-sidebar-search-icon {
+  @apply absolute left-2.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none;
+  color: var(--color-text-muted);
+}
+
+.app-sidebar-search-badge {
+  @apply absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[9px] font-mono rounded font-semibold border pointer-events-none;
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.app-sidebar-search-clear {
+  @apply absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-5 h-5 rounded-full text-xs transition-colors cursor-pointer;
+  color: var(--color-text-muted);
+}
+.app-sidebar-search-clear:hover {
+  color: var(--color-text-main);
+  background-color: var(--color-border);
+}
+
+/* Section Header / Categorization */
+.app-sidebar-section-label {
+  @apply px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider select-none truncate;
+  color: var(--color-text-muted);
+}
+
+/* Menu Item: Top-level */
+.app-sidebar-item {
+  @apply relative flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left cursor-pointer select-none;
+  color: var(--color-text-sub);
+}
+.app-sidebar-item:hover {
+  color: var(--color-text-main);
+  background-color: var(--color-surface-subtle);
+}
+
+.app-sidebar-item-active {
+  @apply font-bold shadow-xs;
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+/* Micro-Tile Icon Container */
+.app-sidebar-icon-box {
+  @apply flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-lg text-sm transition-all;
+  color: var(--color-text-sub);
+  background-color: transparent;
+}
+.app-sidebar-item:hover .app-sidebar-icon-box {
+  color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+}
+.app-sidebar-item-active .app-sidebar-icon-box {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+}
+
+/* Submenu Hierarchy */
+.app-sidebar-tree-container {
+  @apply relative pl-3.5 ml-4.5 my-1 space-y-0.5 border-l-2 transition-all;
+  border-color: var(--color-border);
+}
+
+.app-sidebar-subitem {
+  @apply relative flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer;
+  color: var(--color-text-sub);
+}
+.app-sidebar-subitem:hover {
+  color: var(--color-text-main);
+  background-color: var(--color-surface-subtle);
+}
+
+.app-sidebar-subitem-active {
+  @apply font-bold shadow-2xs;
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+/* Subitem Dot / Bullet */
+.app-sidebar-bullet {
+  @apply flex-shrink-0 w-1.5 h-1.5 rounded-full transition-all;
+  background-color: var(--color-text-muted);
+}
+.app-sidebar-subitem:hover .app-sidebar-bullet {
+  background-color: var(--color-primary);
+  transform: scale(1.3);
+}
+.app-sidebar-subitem-active .app-sidebar-bullet {
+  @apply w-2 h-2 rounded-full;
+  background-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-border);
+}
+
+/* Collapsed Tooltip */
+.app-sidebar-tooltip {
+  @apply absolute left-full ml-3 px-2.5 py-1.5 text-xs font-semibold rounded-lg shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50;
+  background-color: #0f172a;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Bottom Footer Cards */
+.app-sidebar-footer {
+  @apply mt-auto flex-shrink-0 border-t;
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.app-sidebar-system-card {
+  @apply m-2.5 mb-1 p-2 rounded-xl border flex items-center justify-between text-[11px] transition-all;
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-border);
+}
+
+.app-sidebar-user-card {
+  @apply m-2.5 mt-1.5 p-2 rounded-xl border flex items-center justify-between gap-2 transition-all;
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+} /* end @layer components */
+
+/* ─── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+.dark ::-webkit-scrollbar-thumb { background: #334155; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* ─── Animation Keyframes ─────────────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-fade-in {
+  animation: fadeIn 0.15s ease-out forwards;
+}
+
+@keyframes slideLeft {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.animate-slide-left {
+  animation: slideLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes scaleUp {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-scale-up {
+  animation: scaleUp 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

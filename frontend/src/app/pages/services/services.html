@@ -1,0 +1,207 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+        <span>Campus Infrastructure</span>
+        <i class="ri-arrow-right-s-line text-xs"></i>
+        <span class="text-slate-800 dark:text-slate-200 font-semibold">Institutional Services</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Campus Services Management</h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        Unified hub for school transport fleet, library book loans, hostel accommodation, and physical asset inventory.
+      </p>
+    </div>
+  </div>
+
+  <!-- Services Sub-Tabs -->
+  <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+    <button
+      (click)="activeServiceTab.set('TRANSPORT')"
+      [class.border-blue-600]="activeServiceTab() === 'TRANSPORT'"
+      [class.text-blue-600]="activeServiceTab() === 'TRANSPORT'"
+      [class.font-bold]="activeServiceTab() === 'TRANSPORT'"
+      class="px-4 py-2 text-xs border-b-2 border-transparent text-slate-500 hover:text-slate-900 flex items-center gap-1.5 transition"
+    >
+      <i class="ri-bus-line text-sm"></i>
+      <span>School Transport</span>
+    </button>
+    <button
+      (click)="activeServiceTab.set('LIBRARY')"
+      [class.border-blue-600]="activeServiceTab() === 'LIBRARY'"
+      [class.text-blue-600]="activeServiceTab() === 'LIBRARY'"
+      [class.font-bold]="activeServiceTab() === 'LIBRARY'"
+      class="px-4 py-2 text-xs border-b-2 border-transparent text-slate-500 hover:text-slate-900 flex items-center gap-1.5 transition"
+    >
+      <i class="ri-book-2-line text-sm"></i>
+      <span>Library Catalog</span>
+    </button>
+    <button
+      (click)="activeServiceTab.set('HOSTEL')"
+      [class.border-blue-600]="activeServiceTab() === 'HOSTEL'"
+      [class.text-blue-600]="activeServiceTab() === 'HOSTEL'"
+      [class.font-bold]="activeServiceTab() === 'HOSTEL'"
+      class="px-4 py-2 text-xs border-b-2 border-transparent text-slate-500 hover:text-slate-900 flex items-center gap-1.5 transition"
+    >
+      <i class="ri-hotel-line text-sm"></i>
+      <span>Hostel & Boarding</span>
+    </button>
+    <button
+      (click)="activeServiceTab.set('INVENTORY')"
+      [class.border-blue-600]="activeServiceTab() === 'INVENTORY'"
+      [class.text-blue-600]="activeServiceTab() === 'INVENTORY'"
+      [class.font-bold]="activeServiceTab() === 'INVENTORY'"
+      class="px-4 py-2 text-xs border-b-2 border-transparent text-slate-500 hover:text-slate-900 flex items-center gap-1.5 transition"
+    >
+      <i class="ri-archive-line text-sm"></i>
+      <span>Asset Inventory</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: TRANSPORT -->
+  @if (activeServiceTab() === 'TRANSPORT') {
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Active Transport Routes & Buses</h3>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">3 Fleets Synced</span>
+      </div>
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+          <tr>
+            <th class="py-3 px-4">Route ID</th>
+            <th class="py-3 px-4">Route Name / Coverage</th>
+            <th class="py-3 px-4">Vehicle Plate</th>
+            <th class="py-3 px-4">Driver & Contact</th>
+            <th class="py-3 px-4">Allocated Students</th>
+            <th class="py-3 px-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (r of transportRoutes; track r.routeNo) {
+            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4 font-mono font-bold text-blue-600">{{ r.routeNo }}</td>
+              <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">{{ r.routeName }}</td>
+              <td class="py-3 px-4 font-mono">{{ r.vehicleNo }}</td>
+              <td class="py-3 px-4">
+                <span class="font-medium block">{{ r.driver }}</span>
+                <span class="text-slate-400 text-[11px]">{{ r.phone }}</span>
+              </td>
+              <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-200">{{ r.studentsCount }} Students</td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">{{ r.status }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- TAB 2: LIBRARY -->
+  @if (activeServiceTab() === 'LIBRARY') {
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Library Catalog & Availability</h3>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">110 Total Books</span>
+      </div>
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+          <tr>
+            <th class="py-3 px-4">ISBN</th>
+            <th class="py-3 px-4">Book Title</th>
+            <th class="py-3 px-4">Author</th>
+            <th class="py-3 px-4">Category</th>
+            <th class="py-3 px-4">Total Stock</th>
+            <th class="py-3 px-4">Available Now</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (b of libraryBooks; track b.isbn) {
+            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4 font-mono text-slate-500">{{ b.isbn }}</td>
+              <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">{{ b.title }}</td>
+              <td class="py-3 px-4 text-slate-600 dark:text-slate-400">{{ b.author }}</td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800">{{ b.category }}</span>
+              </td>
+              <td class="py-3 px-4 font-semibold">{{ b.totalCopies }}</td>
+              <td class="py-3 px-4 font-bold text-emerald-600 dark:text-emerald-400">{{ b.availableCopies }} Copies</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- TAB 3: HOSTEL -->
+  @if (activeServiceTab() === 'HOSTEL') {
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Hostel Rooms & Occupancy</h3>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">88% Occupied</span>
+      </div>
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+          <tr>
+            <th class="py-3 px-4">Room No</th>
+            <th class="py-3 px-4">Building & Floor</th>
+            <th class="py-3 px-4">Bed Capacity</th>
+            <th class="py-3 px-4">Current Occupants</th>
+            <th class="py-3 px-4">Assigned Warden</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (h of hostelRooms; track h.roomNo) {
+            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4 font-mono font-bold text-blue-600">{{ h.roomNo }}</td>
+              <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">{{ h.building }} ({{ h.floor }})</td>
+              <td class="py-3 px-4 font-semibold">{{ h.capacity }} Beds</td>
+              <td class="py-3 px-4 font-bold" [class.text-rose-600]="h.occupied >= h.capacity" [class.text-emerald-600]="h.occupied < h.capacity">
+                {{ h.occupied }} / {{ h.capacity }}
+              </td>
+              <td class="py-3 px-4 text-slate-600 dark:text-slate-400">{{ h.warden }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- TAB 4: INVENTORY -->
+  @if (activeServiceTab() === 'INVENTORY') {
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Institutional Asset Register</h3>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">197 Assets Tracked</span>
+      </div>
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+          <tr>
+            <th class="py-3 px-4">Asset Tag</th>
+            <th class="py-3 px-4">Item Name</th>
+            <th class="py-3 px-4">Category</th>
+            <th class="py-3 px-4">Location / Department</th>
+            <th class="py-3 px-4">Quantity</th>
+            <th class="py-3 px-4">Condition</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (it of inventoryItems; track it.assetTag) {
+            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4 font-mono font-bold text-blue-600">{{ it.assetTag }}</td>
+              <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">{{ it.name }}</td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800">{{ it.category }}</span>
+              </td>
+              <td class="py-3 px-4 text-slate-600 dark:text-slate-400">{{ it.location }}</td>
+              <td class="py-3 px-4 font-bold">{{ it.qty }} Units</td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">{{ it.condition }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

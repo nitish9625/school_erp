@@ -23,3 +23,5 @@ export * from './subject-mapping.interface';
 export * from './curriculum-template.interface';
 export * from './academic-stream.interface';
 export * from './promotion.interface';
+export * from "./employee.interface";
+export * from "./attendance.interface";

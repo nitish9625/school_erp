@@ -561,3 +561,255 @@ The School Setup sidebar navigation enforces strict two-tier visual categorizati
 - **Academic Assignments (`/school-setup/academic-assignments`)**:
   - Quick assignment hub linking Class Teachers, Subject Teachers, and House Mentors.
 
+
+---
+
+## 8. Administration Suite Architecture (Matching Klassena)
+
+The **Administration** module implements the full organizational and staff management suite reverse-engineered from Klassena (`https://app.klassena.com`), providing employee lifecycle tracking, attendance registers, leave approvals, and module add-ons.
+
+### 8.1 Sidebar Navigation & Structure
+- **Group Label**: `Administration` (Order 4, icon `ri-admin-line`).
+- **Sidebar Sub-Items**:
+  1. `Employees` (`/employees`): Directory and staff profiles with `+ Add Employee` routing to `/employees/new`.
+  2. `Staff Attendance` (`/staff-attendance`): Daily faculty & staff attendance register.
+  3. `Student Attendance` (`/student-attendance`): Class & section daily roll-call attendance.
+  4. `Payroll` (`/payroll`): Salary structures, deductions, and disbursement with badge `Upgrade`.
+  5. `Leave` (`/leave`): Staff leave applications and approval workflows.
+  6. `Hiring` (`/hiring`): Job postings, candidate pipeline, and recruitment with badge `Add-on`.
+  7. `Website` (`/website`): Public CMS, school portal pages, and admissions landing with badge `Add-on`.
+
+### 8.2 Employee Onboarding Wizard (`/employees/new`)
+The onboarding page implements a modern 11-step progressive stepper with dynamic percentage calculation and draft recovery:
+- **Left Stepper Rail**:
+  - Displays numbered circles (1 to 11) with step labels and descriptions.
+  - Active step highlighted in primary blue (`#2563eb`), visited steps completed.
+  - Interactive clickable step jumps once previous mandatory steps have been filled.
+- **Top Progress Card**:
+  - `Onboarding progress` header with completion percentage badge (`0% - 100%`).
+  - Animated progress bar that updates as required fields across sections are completed.
+- **Draft Persistence Engine**:
+  - Automatically saves partial form inputs to `localStorage('employee_draft')`.
+  - Alert banner prompted upon revisits: "You have an unfinished employee onboarding draft. Would you like to resume where you left off?" with `Resume Draft` and `Discard` actions.
+- **11 Step Form Sections**:
+  1. `Employment Identity`: Employee Number (auto-generated if empty), Staff Code, Salutation (`Mr.`, `Ms.`, `Mrs.`, `Dr.`, `Prof.`), First Name (*required), Middle Name, Last Name.
+  2. `Employment Details`: Date of Joining, Confirmation Date, Probation End Date, Status (`Active`, `On Leave`, `Resigned`, `Terminated`, `Retired`), Work Shift selection, Transport Route, Vehicle ID, Hostel assignment, Gate Assignment ID.
+  3. `Personal Information`: Gender (`Male`, `Female`, `Other`), Date of Birth, Blood Group (`A+`, `A-`, `B+`, `B-`, `O+`, `O-`, `AB+`, `AB-`), Religion, Nationality, Marital Status (`Single`, `Married`, `Divorced`, `Widowed`), Mother Tongue.
+  4. `Contact Information`: Primary Mobile Number (*required), Alternate Mobile, WhatsApp Number, Official Work Email, Personal Email, Office Extension.
+  5. `Address`: Address Line 1, Address Line 2, City, State, Country, Postal Code / PIN.
+  6. `Reporting Structure`:
+     - Employee Category (`Teaching`, `Non-Teaching`, `Administration`, `Support Staff`).
+     - Employment Type (`Full-time`, `Part-time`, `Contractual`, `Visiting`, `Intern`).
+     - Department (Academics, Administration, Science & Technology, Sports, Arts, Languages, Mathematics, Accounts, Operations, Transport, Hostel).
+     - Designation (Principal, Vice Principal, HOD, Senior Teacher, PGT, TGT, PRT, Pre-Primary, Lab Assistant, Librarian, Accountant, AO, Transport In-charge, Coach).
+     - Reporting Manager selector, Role permission assignment, Portal Username, Send Invite checkbox.
+     - Teaching Specifics (rendered conditionally when Category is `Teaching`): Assigned Subjects multi-select chips, Class Levels, Sections, Class Teacher Section assignment.
+  7. `Documents`: Profile Photograph with 1:1 square aspect ratio crop preview, file upload trigger, and remove action.
+  8. `Bank Details`: Bank Name, IFSC / Routing Code, Account Number, Account Holder Name.
+  9. `Emergency Contact`: Primary Contact Name, Relationship (`Spouse`, `Parent`, `Sibling`, `Friend`, `Other`), Emergency Mobile Number.
+  10. `Government Compliance`: Aadhaar / National ID Number, PAN / Tax ID, Passport Number, Driving Licence Number, Driving Licence Expiry, UAN Number (EPFO), ESIC Insurance Number.
+  11. `Review & Submit`: Formatted card preview of all 10 preceding sections with quick jump buttons, legal declaration checkbox, and atomic creation via `CREATE_TEACHER_MUTATION`.
+
+### 8.3 Employee Directory (`/employees`)
+- **KPI Summary Cards**:
+  - `Total Employees`: Total staff count in the active organization.
+  - `Active`: Currently active employees (clicking filters to active status).
+  - `On Leave`: Staff currently on sanctioned leave.
+  - `Resigned / Terminated`: Inactive / past staff members.
+- **Search & Filters Toolbar**:
+  - Instant debounced text search across Full Name, Employee ID, Email, and Phone.
+  - Department dropdown filter.
+  - Designation dropdown filter.
+  - Status filter dropdown (`Active`, `On Leave`, `Resigned`, `Terminated`).
+  - View Toggle: Table View (dense data grid) and Card Grid View (photo avatars, badges, contact icons).
+- **Interactive Modals**:
+  - `View Profile Modal`: Comprehensive drawer previewing contact channels, statutory IDs, joining dates, and departments.
+  - `Delete Employee Modal`: Confirmation dialog with safety check before invoking `DELETE_TEACHER_MUTATION`.
+
+### 8.4 Staff Attendance Register (`/staff-attendance`)
+- **Filter Controls**: Date picker (`YYYY-MM-DD`), Shift selector, Department filter.
+- **Daily Metrics Banner**: Total Staff, Present, Absent, Half Day, On Leave counters.
+- **Quick Roll Actions**: `Mark All Present`, `Mark All Absent` buttons for single-click baseline marking.
+- **Interactive Register Table**:
+  - Columns: `STAFF / EMPLOYEE`, `DEPARTMENT & ROLE`, `STATUS` (Interactive pill selectors: `Present`, `Absent`, `Half Day`, `On Leave`), `IN TIME` (`HH:mm`), `OUT TIME` (`HH:mm`), `REMARKS`.
+- **Atomic Bulk Save**: Synchronizes full sheet via `BULK_SAVE_STAFF_ATTENDANCE_MUTATION`.
+
+### 8.5 Student Attendance Register (`/student-attendance`)
+- **Filter Controls**: Date selector, Class Level dropdown, Section dropdown.
+- **Live Counters**: Total Enrolled, Present Count, Absent Count.
+- **Quick Actions**: `Mark All Present` and `Mark All Absent`.
+- **Register Table**:
+  - Columns: `ROLL NO`, `ADMISSION NO`, `STUDENT NAME`, `STATUS` (`Present`, `Absent`, `Half Day`, `Leave`), `REMARKS`.
+- **Save Engine**: Persists records via `BULK_SAVE_STUDENT_ATTENDANCE_MUTATION`.
+
+### 8.6 Leave Management (`/leave`)
+- **Status Tabs**: `ALL`, `PENDING`, `APPROVED`, `REJECTED`.
+- **Counters**: Total Requests, Pending Review, Approved Leaves, Rejected.
+- **`+ Apply Leave` Modal**:
+  - Staff selection dropdown, Leave Type (`Casual`, `Sick`, `Earned`, `Maternity`, `Paternity`, `Unpaid`), Date Range (`From Date` to `To Date`), Days Count, Reason text area.
+- **Approval Workflow**:
+  - Review actions on pending rows: `Approve` (green check button) and `Reject` (red cross button) invoking `UPDATE_LEAVE_STATUS_MUTATION`.
+
+### 8.7 Add-on Feature Landing Showcases
+- **Payroll (`/payroll`)**: Showcase for automated salary generation, allowances, tax computation, and bank file exports with `Upgrade` CTA.
+- **Hiring (`/hiring`)**: Showcase for job openings portal, candidate screening pipeline, interview feedback, and offer letter generation with `Add-on` CTA.
+- **Website (`/website`)**: Showcase for institutional public web portal, notice board, photo galleries, online admissions forms, and domain mapping with `Add-on` CTA.
+
+---
+
+## 9. Dynamic Forms Engine & Global System Navigation (Complete 12-Suite Klassena Architecture)
+
+### 9.1 Dynamic Form System Architecture
+The application features a tenant-configurable dynamic form engine allowing schools to add, modify, reorder, and mandate custom attributes across registration and onboarding workflows without schema migrations.
+
+- **Dynamic Form Setup (`/form-setup`)**:
+  - Live Form Customizer supporting form types: `TEACHER` and `STUDENT`.
+  - Supported Dynamic Attribute Types: `text`, `number`, `email`, `phone`, `date`, `select` (custom options list), `textarea`, `checkbox`, `image`.
+  - Field Configuration Controls: Field Label, Field Key (unique identifier), Placeholder, Help Text, Is Required flag, Is Visible flag, Default Value.
+  - Real-time Interactive Live Preview drawer simulating tenant form rendering before publishing.
+  - Reset to Standard Defaults action preserving tenant custom extensions.
+
+- **Dynamic Form Integration in Employee Onboarding (`/employees/new`)**:
+  - On Step 10 (*Government Compliance & Custom Attributes*), queries `GET_FORM_FIELD_CONFIGS_QUERY` (`formType: 'TEACHER'`) and renders all tenant custom attributes dynamically.
+  - Strict Client & Server Validation: Mandatory dynamic attributes (`isRequired === true`) enforce input before navigation to Review & Submit.
+  - Step 11 (*Review & Submit*): Features a dedicated "Custom Institutional Attributes" summary card previewing all filled dynamic values.
+  - Persistence: Dynamic custom data is merged into `customFieldsJson` and committed atomically upon creation.
+
+- **Dynamic Form Integration in Faculty (`/teachers/add`) & Student Admission (`/students/add`)**:
+  - Fully loads and displays tenant-specific custom fields, synchronizing data across directory views and student/staff profile drawers.
+
+---
+
+### 9.2 The Complete 12-Suite Global System Menu Hierarchy
+
+Every menu item in the Klassena platform is implemented, routed, and seeded with full RBAC permissions:
+
+1. **Dashboard** (`/dashboard`):
+   - Executive institutional KPI overview, daily attendance metrics, urgent notices, and quick actions.
+
+2. **Gate Desk** (`/gate`, `/gate-desk`):
+   - Visitor registration desk, entry/exit timestamp logs, badge issuance (`V-101`), vehicle plate tracking, and security status pills (`Inside Campus`, `Checked Out`).
+
+3. **Academics** (`/admissions`):
+   - **Admissions** (`/admissions`): Inquiries desk, application verification, and enrolled student conversion.
+   - **Students** (`/students`): Student directory with grade/section filters, profile drawers, and add/edit forms.
+   - **Timetable** (`/timetable`): Weekly matrix schedule by class and section with period slot assignments.
+   - **Bell Schedule** (`/bell-schedules`): Period start/end times, audible chime timelines, recess, and dispersal intervals.
+   - **Homework** (`/homework`): Daily assignments board with due date tracker, instructions, and student submission progress bars.
+   - **Syllabus** (`/syllabus`): Subject curriculum coverage tracker with chapter completion percentages.
+   - **Book List** (`/book-list`): Class-wise prescribed textbooks, publishers, ISBNs, bundle cost calculations, and print layout.
+   - **Examination** (`/examinations`, `/exams`): Assessment terms (Mid-Term, Annual, Pre-Board), CBSE 8-point grading scale, datesheets, and marks entry.
+
+4. **Administration** (`/employees`):
+   - **Employees** (`/employees`): Staff directory with KPI metrics, filters, and cards/table views.
+   - **Staff Attendance** (`/staff-attendance`): Daily punch registers, shift timings, and bulk save mutation.
+   - **Student Attendance** (`/student-attendance`): Class & section daily roll calls with bulk sync.
+   - **Payroll** (`/payroll` [Upgrade]): Salary slip generation, deductions, and disbursement previews.
+   - **Leave** (`/leave`): Application forms and real-time approval/rejection workflows.
+   - **Hiring** (`/hiring` [Add-on]): Candidate recruitment pipeline and job opening showcases.
+   - **Website** (`/website` [Add-on]): School CMS, public portal landing, and admissions builder.
+
+5. **Finance** (`/finance`, `/finance/dashboard`, `/finance/fees`):
+   - Fee collection desk, cash/UPI/net-banking payment modes, receipt generation, pending installment alerts, and day-end closing.
+
+6. **Services** (`/services`):
+   - **Transport** (`/transport`): Fleet vehicles, route stops, driver contacts, and student allocations.
+   - **Library** (`/library`): Catalog lookup, book issues/returns, and availability counters.
+   - **Hostel** (`/hostel`): Boarding rooms, capacity vs. occupancy, and warden assignments.
+   - **Inventory** (`/inventory`): Physical asset register, equipment conditions, and laboratory stock.
+
+7. **Preschool** (`/preschool` [Upgrade]):
+   - Early childhood daycare, photo journals, meal & nap trackers, and milestone observation rubrics.
+
+8. **Reports** (`/reports`):
+   - Consolidated marks sheets, monthly attendance defaulters, fee collection ledgers, staff punch logs, and demographic exports in PDF/Excel/CSV formats.
+
+9. **Communication** (`/communication`, `/communication/notice-board`):
+   - Digital notice board, audience segmentation (Parents, Staff, Students), pinned notices, and broadcast notifications.
+
+10. **School Setup** (`/school-setup`):
+    - All 20 foundational institutional configuration modules (Academic Sessions, Campuses, Classes, Sections, Streams, Number Series, Working Days, Holidays, Academic Calendar, Shifts, Rooms, Houses, Subject Categories, Subjects, Subject Mapping, Curriculum Templates, Promotion Wizard, Master Data, HR Masters, Academic Assignments).
+
+11. **Template Designers** (`/template-designers`):
+    - Visual designers for ID Cards, Certificates, Report Cards, Birthday Greeting Cards, and Dynamic Forms (`/form-setup`).
+
+12. **Settings** (`/settings`):
+    - General Institutional Settings, School Profile (`/organization`), Audit Center (`/audit-center`), and Users & Roles (`/group`).
+
+
+---
+
+## Student Portal App (`frontend/projects/student-portal/` — Multi-Project Workspace, Port 4201)
+
+A dedicated Angular 21 student-facing application inside the unified `frontend/` multi-project workspace (`projects/student-portal/`), built on the exact Three-Color Blue/Slate Design System and connected to the shared Django + Strawberry GraphQL backend (`backend/student_portal/`).
+
+### Launch Commands
+- **Backend**: `backend/env/bin/python backend/manage.py runserver 8000`
+- **Staff/Admin ERP**: `cd frontend && npm start` (Port `4200`)
+- **Student Portal**: `cd frontend && npm run start:student` (Port `4201`, shares `frontend/node_modules` & `proxy.conf.json`)
+- **Build Student Portal**: `cd frontend && npm run build:student` (`dist/student-portal`)
+
+### Dynamic Menu & RBAC Architecture
+- `User.get_accessible_menus(portal=...)` isolates `student_portal.*` dynamic menus vs Staff ERP menus:
+  - Student users (`Student`, `Scholar Student`, `Trainee Student`) receive **only** the 8 `student_portal.*` root menu groups and cannot access Staff/Admin routes or permissions.
+  - Administrators logging into `student-portal/` pass `portal: "STUDENT"` to `myMenus(portal: "STUDENT")` to preview all 8 Student Portal modules.
+- **8 Dynamic Student Menu Groups**:
+  1. `student_portal.dashboard.view` -> `/dashboard` (Live attendance %, pending tasks, academic score, fees due, today's timetable, pinned notices)
+  2. `student_portal.profile.view` -> `/profile` (Profile info, guardian details, self-service contact edit, printable Digital Student ID Card)
+  3. `student_portal.academics.view` -> `/timetable`, `/bell-schedule`, `/homework` (online assignment submission), `/syllabus`
+  4. `student_portal.attendance_group.view` -> `/attendance` (daily register & metrics), `/leave` (apply leave & approval tracking)
+  5. `student_portal.exams_group.view` -> `/exams` (datesheet & seating room), `/report-card` (published marks, GPA, printable report card)
+  6. `student_portal.fees.view` -> `/fees` (fee invoices, simulated UPI/Card/NetBanking checkout, printable fee receipts)
+  7. `student_portal.services_group.view` -> `/services`, `/transport`, `/library`, `/hostel`
+  8. `student_portal.notices_group.view` -> `/notices`, `/calendar`, `/holidays`
+
+### Demo Credentials (`Delhi Public School`, `SCH-001`)
+- **Student**: `student.verma` / `student123`
+- **Scholar Student**: `student.gupta` / `student123`
+- **Admin Preview**: `admin` / `admin123`
+
+
+---
+
+## Teacher Portal App (`frontend/projects/teacher-portal/` — Multi-Project Workspace, Port 4202)
+
+A dedicated Angular 21 faculty & academic workbench inside the unified `frontend/` multi-project workspace (`projects/teacher-portal/`), sharing the Three-Color Blue/Slate Design System, `frontend/node_modules`, and Django + Strawberry GraphQL backend (`backend/teacher_portal/`).
+
+### Launch Commands
+- **Backend**: `backend/env/bin/python backend/manage.py runserver 8000`
+- **Staff/Admin ERP**: `cd frontend && npm start` (Port `4200`)
+- **Student Portal**: `cd frontend && npm run start:student` (Port `4201`)
+- **Teacher Portal**: `cd frontend && npm run start:teacher` (Port `4202`)
+- **Build Teacher Portal**: `cd frontend && npm run build:teacher` (`dist/teacher-portal`)
+
+### Dynamic Menu & RBAC Isolation (`teacher_portal.*`)
+- `User.get_accessible_menus(portal="TEACHER")` exposes the 7 dynamic root menu groups (**18** total items) to faculty roles (`Teacher`, `Senior Teacher`, `Professor`, `Academic Coordinator`, `Examination Controller`, `Corporate Trainer`) and Admin preview, while blocking Student accounts from Teacher Portal access.
+- **7 Dynamic Teacher Menu Groups**:
+  1. `teacher_portal.dashboard.view` -> `/dashboard` (Self-service Clock In/Out punch, today's teaching schedule, pending grading & student leave queue)
+  2. `teacher_portal.profile.view` -> `/profile` (Printable Digital Faculty ID Card, contact editor, custom faculty attributes)
+  3. `teacher_portal.classes_group.view` -> `/my-classes` (Class cohorts & student roster), `/timetable` (Mon–Sat lecture schedule), `/homework` (Create assignments & grade student submissions)
+  4. `teacher_portal.attendance_group.view` -> `/student-attendance` (Bulk student roll call sync), `/student-leaves` (Approve/Reject student leave requests), `/my-attendance` (Self-service staff attendance punch log)
+  5. `teacher_portal.my_leave.view` -> `/my-leave` (Apply faculty leave to Administration)
+  6. `teacher_portal.exams_group.view` -> `/marks-entry` (Enter/update & publish exam marks), `/exam-results` (Class results & average analytics)
+  7. `teacher_portal.notices_group.view` -> `/notices` (Publish school circulars), `/calendar`, `/holidays`
+
+### Demo Credentials (`Delhi Public School`, `SCH-001`)
+- **Teacher**: `teacher.patel` / `teacher123` (`Priya Patel`)
+- **Teacher**: `teacher.khan` / `teacher123` (`Aamir Khan`)
+- **Professor (`INST-002`)**: `prof.sharma` / `teacher123`
+- **Admin Preview**: `admin` / `admin123`
+
+
+### Full School & Institute Portal Modules (Added Across Both Portals)
+- **Study Materials & Notes** (`/study-materials` in both Student Portal & Teacher Portal): Lecture notes, slides, recorded video links, lab manuals, and question banks synced in real time via `StudyMaterial`.
+- **Syllabus & Lesson Plan Progress** (`/syllabus` in Student Portal, `/lesson-plans` in Teacher Portal): Unit-by-unit completion `%` tracking (`LessonPlan`) synced between faculty & students.
+- **Exam Admit Card & Certificates Center** (`/documents` in Student Portal, `/student-leaves` review tab in Teacher Portal): Printable examination hall ticket + `DocumentRequest` workflow (Bonafide, Character, Fee Statement, Transfer/Course Completion Certificates).
+- **Doubt Inbox & Mentorship Q&A** (`/messages` in both Student Portal & Teacher Portal): Direct academic queries & faculty replies (`PortalMessage`).
+- **Faculty Payroll & Salary Slips** (`/my-payroll` in Teacher Portal): Monthly salary breakdown (Basic, HRA, Special Allowance, PF, TDS, Net Pay) and printable payslip modal (`TeacherPayslip`).
+- **Multi-Institution Seed Data**: Provisioned subjects, holidays, academic calendar events, study materials, lesson plans, payslips, and certificate requests across School (`SCH-001`), Institute (`INST-002`), and Corporate Academy (`COMP-003`).
+
+
+### Company-Wise Dynamic Portal Menus (`OrganizationMenuConfig`)
+- Stored per Organization (`SCH-001`, `INST-002`, `COMP-003`) in `master.OrganizationMenuConfig` (`is_enabled`, `custom_title`, `custom_order`).
+- Resolved cleanly inside `Organization.get_accessible_menus()`, `SystemMenuType` (`title`, `label`, `order_index`), and `resolve_user_permissions()`.
+- Configurable per company inside Staff Admin ERP (`/settings` -> **Company-Wise Student & Teacher Portal Menus**) via `companyPortalMenuConfigs` & `saveCompanyPortalMenuConfig`, and refreshed live on sign-in and reload in both `student-portal` and `teacher-portal`.

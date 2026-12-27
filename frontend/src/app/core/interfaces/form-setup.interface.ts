@@ -53,6 +53,8 @@ export interface Teacher {
   status: string;
   customFieldsJson: string;
   customFieldsData?: Record<string, any>;
+  portalUsername?: string | null;
+  hasPortalAccount?: boolean;
   organization?: any;
   createdAt?: string;
 }
@@ -75,6 +77,7 @@ export interface TeacherInput {
   status?: string;
   customFieldsJson?: string | null;
   organizationId?: string | number | null;
+  portalPassword?: string | null;
 }
 
 export interface Student {
@@ -99,6 +102,8 @@ export interface Student {
   status: string;
   customFieldsJson: string;
   customFieldsData?: Record<string, any>;
+  portalUsername?: string | null;
+  hasPortalAccount?: boolean;
   organization?: any;
   createdAt?: string;
 }
@@ -123,4 +128,5 @@ export interface StudentInput {
   status?: string;
   customFieldsJson?: string | null;
   organizationId?: string | number | null;
+  portalPassword?: string | null;
 }

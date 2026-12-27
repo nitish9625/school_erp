@@ -1,10 +1,12 @@
 from django.contrib import admin
-from unfold.admin import ModelAdmin
+from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
 
 from .models import (
     AcademicSession, Campus, ClassLevel, Section, Shift, ClassSectionMapping, NumberSeries, WorkingDaysConfig, Holiday, CalendarEvent,
-    Room, House, SubjectCategory, Subject
+    Room, House, SubjectCategory, Subject,
+    SubjectMapping, CurriculumTemplate, CurriculumTemplateSubject, AcademicStream, PromotionLog,
+    StaffAttendance, StudentAttendance, LeaveRequest
 )
 
 
@@ -153,17 +155,11 @@ class ShiftAdmin(ModelAdmin):
     list_editable = ("display_order", "is_active")
     ordering = ("display_order", "name")
 
-    @display(
-        description="Hours",
-        header=True,
-    )
+    @display(description="Hours")
     def hours_display_col(self, obj):
         return obj.hours_display
 
-    @display(
-        description="Late Threshold",
-        header=True,
-    )
+    @display(description="Late Threshold")
     def late_threshold_col(self, obj):
         return obj.late_threshold_str or "—"
 
@@ -387,5 +383,125 @@ class SubjectAdmin(ModelAdmin):
     @display(description="Status", label={"ACTIVE": "success", "INACTIVE": "warning", "ARCHIVED": "info"})
     def status_badge(self, obj):
         return obj.status
+
+
+@admin.register(AcademicStream)
+class AcademicStreamAdmin(ModelAdmin):
+    list_display = ("name", "code", "display_order", "is_active", "is_archived", "organization")
+    list_filter = ("is_active", "is_archived", "organization")
+    search_fields = ("name", "code", "organization__name")
+    list_editable = ("display_order", "is_active")
+    ordering = ("display_order", "name")
+
+
+@admin.register(SubjectMapping)
+class SubjectMappingAdmin(ModelAdmin):
+    list_display = (
+        "class_level",
+        "section",
+        "subject",
+        "teacher",
+        "weekly_periods",
+        "category",
+        "include_in_exam",
+        "assessment_type",
+        "academic_session",
+        "organization",
+    )
+    list_filter = (
+        "organization",
+        "academic_session",
+        "campus",
+        "class_level",
+        "category",
+        "include_in_exam",
+        "is_active",
+    )
+    search_fields = ("subject__name", "subject__code", "class_level__name", "teacher__first_name", "teacher__last_name")
+    ordering = ("class_level__display_order", "subject__display_order")
+
+
+class CurriculumTemplateSubjectInline(TabularInline):
+    model = CurriculumTemplateSubject
+    extra = 0
+    fields = ("order", "subject_code", "subject_name", "category", "weekly_periods", "teacher_rule", "include_in_exam", "assessment_type")
+
+
+@admin.register(CurriculumTemplate)
+class CurriculumTemplateAdmin(ModelAdmin):
+    list_display = ("name", "code", "board", "class_name", "version", "subjects_count", "status_badge", "organization")
+    list_filter = ("board", "status", "is_active", "is_archived", "organization")
+    search_fields = ("name", "code", "board", "class_name")
+    inlines = [CurriculumTemplateSubjectInline]
+
+    @display(description="Status", label={"ACTIVE": "success", "INACTIVE": "warning", "ARCHIVED": "info"})
+    def status_badge(self, obj):
+        return obj.status
+
+
+@admin.register(PromotionLog)
+class PromotionLogAdmin(ModelAdmin):
+    list_display = ("from_session", "to_session", "source_class", "target_class", "records_promoted", "status_badge", "organization", "created_at")
+    list_filter = ("status", "organization", "from_session", "to_session")
+    search_fields = ("source_class", "target_class", "summary", "organization__name")
+    readonly_fields = ("created_at",)
+
+    @display(description="Status", label={"SUCCESS": "success", "PARTIAL": "warning", "FAILED": "danger"})
+    def status_badge(self, obj):
+        return obj.status
+
+
+@admin.register(StaffAttendance)
+class StaffAttendanceAdmin(ModelAdmin):
+    list_display = ("date", "teacher", "status_badge", "in_time", "out_time", "shift", "organization")
+    list_filter = ("status", "date", "shift", "organization")
+    search_fields = ("teacher__first_name", "teacher__last_name", "teacher__employee_id", "remarks")
+    ordering = ("-date", "teacher__first_name")
+
+    @display(
+        description="Status",
+        label={"PRESENT": "success", "ABSENT": "danger", "HALF_DAY": "warning", "ON_LEAVE": "info"},
+    )
+    def status_badge(self, obj):
+        return obj.status
+
+
+@admin.register(StudentAttendance)
+class StudentAttendanceAdmin(ModelAdmin):
+    list_display = ("date", "student", "class_level", "section", "status_badge", "organization")
+    list_filter = ("status", "date", "class_level", "section", "organization")
+    search_fields = ("student__first_name", "student__last_name", "student__admission_number", "remarks")
+    ordering = ("-date", "student__first_name")
+
+    @display(
+        description="Status",
+        label={"PRESENT": "success", "ABSENT": "danger", "HALF_DAY": "warning", "LEAVE": "info"},
+    )
+    def status_badge(self, obj):
+        return obj.status
+
+
+@admin.register(LeaveRequest)
+class LeaveRequestAdmin(ModelAdmin):
+    list_display = ("teacher", "leave_type", "from_date", "to_date", "days_count", "status_badge", "organization")
+    list_filter = ("leave_type", "status", "from_date", "organization")
+    search_fields = ("teacher__first_name", "teacher__last_name", "teacher__employee_id", "reason")
+    ordering = ("-from_date", "-created_at")
+
+    @display(
+        description="Status",
+        label={"PENDING": "warning", "APPROVED": "success", "REJECTED": "danger", "CANCELLED": "secondary"},
+    )
+    def status_badge(self, obj):
+        return obj.status
+
+
+@admin.register(CurriculumTemplateSubject)
+class CurriculumTemplateSubjectAdmin(ModelAdmin):
+    list_display = ("template", "subject_code", "subject_name", "teacher_rule", "weekly_periods", "category", "include_in_exam", "assessment_type", "order")
+    list_filter = ("category", "assessment_type", "include_in_exam", "template")
+    search_fields = ("template__name", "subject_name", "subject_code")
+    ordering = ("template__name", "order")
+
 
 

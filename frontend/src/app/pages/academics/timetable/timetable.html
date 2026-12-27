@@ -1,0 +1,72 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+        <span>Academics</span>
+        <i class="ri-arrow-right-s-line text-xs"></i>
+        <span class="text-slate-800 dark:text-slate-200 font-semibold">Weekly Timetable</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Class & Faculty Timetable</h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        Weekly period allocations, teacher schedules, room sets, and master grid matrix.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <select
+        [ngModel]="selectedClass()"
+        (ngModelChange)="selectedClass.set($event)"
+        class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none"
+      >
+        <option value="Grade 5 - Section A">Grade 5 - Section A</option>
+        <option value="Grade 6 - Section B">Grade 6 - Section B</option>
+        <option value="Grade 8 - Section A">Grade 8 - Section A</option>
+        <option value="Grade 10 - Science">Grade 10 - Science</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Weekly Timetable Grid -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+          <tr>
+            <th class="py-3 px-4 w-28 border-r border-slate-200 dark:border-slate-800">Day</th>
+            @for (p of periods; track p) {
+              <th class="py-3 px-3 text-center border-r border-slate-200 dark:border-slate-800">{{ p }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (row of weeklySchedule; track row.day) {
+            <tr>
+              <td class="py-4 px-4 font-bold text-slate-900 dark:text-white bg-slate-50/50 dark:bg-slate-800/30 border-r border-slate-200 dark:border-slate-800">
+                {{ row.day }}
+              </td>
+              @for (slot of row.slots; track slot) {
+                <td
+                  class="py-3 px-2.5 text-center border-r border-slate-100 dark:border-slate-800 text-xs"
+                  [class.bg-amber-50]="slot === 'Break'"
+                  [class.text-amber-700]="slot === 'Break'"
+                  [class.font-bold]="slot === 'Break'"
+                  [class.dark:bg-amber-950/30]="slot === 'Break'"
+                  [class.dark:text-amber-400]="slot === 'Break'"
+                >
+                  @if (slot !== 'Break') {
+                    <div class="p-2 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/40 text-[11px] font-medium text-slate-800 dark:text-slate-200">
+                      {{ slot }}
+                    </div>
+                  } @else {
+                    <span class="text-[11px] uppercase tracking-wider font-bold">Recess</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

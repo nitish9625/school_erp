@@ -78,7 +78,6 @@ export class PromotionWizardPage implements OnInit {
 
   loadPrerequisites(): void {
     const orgId = this.currentOrg()?.id ? String(this.currentOrg()?.id) : null;
-    if (!orgId) return;
 
     this.graphql
       .query<{ academicSessions: AcademicSession[] }>(GET_ACADEMIC_SESSIONS_QUERY, {

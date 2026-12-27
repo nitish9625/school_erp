@@ -58,7 +58,7 @@
   <!-- Search & Filter Bar -->
   <div class="app-filter-bar">
     <div class="flex items-center gap-3 w-full sm:w-auto flex-1">
-      <div class="app-search-wrapper">
+      <div class="app-search-wrapper sm:w-96">
         <i class="ri-search-line app-search-icon"></i>
         <input
           type="text"
@@ -134,9 +134,22 @@
                   <span>{{ s.fullName }}</span>
                   <span *ngIf="s.gender" class="text-[10px] text-slate-400">({{ s.gender }})</span>
                 </div>
-                <div class="text-xs text-blue-600 dark:text-blue-400 font-mono flex items-center gap-2">
+                <div class="text-xs text-blue-600 dark:text-blue-400 font-mono flex items-center gap-2 flex-wrap">
                   <span>{{ s.admissionNumber }}</span>
                   <span *ngIf="s.rollNumber" class="text-slate-500 font-sans">Roll: {{ s.rollNumber }}</span>
+                  <span
+                    *ngIf="s.hasPortalAccount; else noLoginBadge"
+                    class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-sans font-semibold">
+                    Login: {{ s.portalUsername }}
+                  </span>
+                  <ng-template #noLoginBadge>
+                    <button
+                      type="button"
+                      (click)="openPortalCredsModal(s)"
+                      class="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-sans font-semibold hover:underline">
+                      Enable Login
+                    </button>
+                  </ng-template>
                 </div>
               </div>
             </div>
@@ -150,7 +163,7 @@
               </div>
               <div class="text-xs text-slate-500">
                 Section: <span class="text-slate-700 dark:text-slate-300 font-semibold">{{ s.section || 'A' }}</span>
-                <span *ngIf="s.bloodGroup" class="text-slate-400">• Blood: {{ s.bloodGroup }}</span>
+                <span *ngIf="s.bloodGroup" class="text-slate-400"> &bull; Blood: {{ s.bloodGroup }}</span>
               </div>
             </div>
           </td>
@@ -197,6 +210,20 @@
                 title="View Student Profile">
                 <i class="ri-eye-line text-base"></i>
               </button>
+              <button
+                type="button"
+                (click)="openPortalCredsModal(s)"
+                class="app-btn-icon hover:text-emerald-600"
+                title="Student Portal Login & Reset Password">
+                <i class="ri-key-2-line text-base"></i>
+              </button>
+              <a
+                [routerLink]="['/template-designers/id-cards']"
+                [queryParams]="{ studentId: s.id }"
+                class="app-btn-icon hover:text-blue-600"
+                title="Generate ID Card, Admit Card & Documents">
+                <i class="ri-id-card-line text-base"></i>
+              </a>
               <a
                 [routerLink]="['/students/edit', s.id]"
                 class="app-btn-icon"
@@ -287,7 +314,36 @@
         </div>
       </div>
 
-      <div class="app-modal-footer">
+      <div class="app-modal-footer flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="isViewModalOpen.set(false); openPortalCredsModal(viewingStudent()!)"
+            class="app-btn-secondary text-xs">
+            <i class="ri-key-2-line"></i> Portal Login
+          </button>
+          <a
+            [routerLink]="['/template-designers/id-cards']"
+            [queryParams]="{ studentId: viewingStudent()?.id }"
+            (click)="isViewModalOpen.set(false)"
+            class="app-btn-secondary text-xs">
+            <i class="ri-id-card-line"></i> ID Card
+          </a>
+          <a
+            [routerLink]="['/template-designers/admit-cards']"
+            [queryParams]="{ studentId: viewingStudent()?.id }"
+            (click)="isViewModalOpen.set(false)"
+            class="app-btn-secondary text-xs">
+            <i class="ri-article-line"></i> Admit Card
+          </a>
+          <a
+            [routerLink]="['/template-designers/certificates']"
+            [queryParams]="{ studentId: viewingStudent()?.id }"
+            (click)="isViewModalOpen.set(false)"
+            class="app-btn-primary text-xs">
+            <i class="ri-award-line"></i> Generate Docs
+          </a>
+        </div>
         <button
           (click)="isViewModalOpen.set(false)"
           class="app-btn-outline">
@@ -321,6 +377,62 @@
           class="app-btn-danger">
           <i *ngIf="isDeleting()" class="ri-loader-4-line animate-spin"></i>
           <span>Delete</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Portal Login Credentials Modal -->
+  <div *ngIf="portalCredsStudent()" class="app-modal-overlay">
+    <div class="app-modal-panel max-w-md">
+      <div class="app-modal-header">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Student Portal Login Credentials</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">{{ portalCredsStudent()?.fullName }} ({{ portalCredsStudent()?.admissionNumber }})</p>
+        </div>
+        <button type="button" (click)="portalCredsStudent.set(null)" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+          <i class="ri-close-line text-xl"></i>
+        </button>
+      </div>
+      <div class="app-modal-body space-y-3.5 text-xs">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1.5">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Portal URL:</span>
+            <span class="font-mono font-semibold text-blue-600 dark:text-sky-400">/student/</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Organization Code:</span>
+            <span class="font-mono font-semibold text-slate-900 dark:text-white">{{ currentOrg()?.code || portalCredsStudent()?.organization?.code || 'SCH-001' }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Username / Adm No:</span>
+            <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">{{ portalCredsStudent()?.portalUsername || portalCredsStudent()?.admissionNumber?.toLowerCase() }}</span>
+          </div>
+          <div *ngIf="portalCredsStudent()?.email" class="flex justify-between">
+            <span class="text-slate-500">Email Login:</span>
+            <span class="font-mono text-slate-800 dark:text-slate-200">{{ portalCredsStudent()?.email }}</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {{ portalCredsStudent()?.hasPortalAccount ? 'Set / Reset Portal Password' : 'Create Login With Password' }}
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="portalPasswordInput"
+            name="portalPasswordInput"
+            placeholder="student123"
+            class="app-input font-mono"
+          />
+          <p class="text-[11px] text-slate-400">Default password is <strong>student123</strong>.</p>
+        </div>
+      </div>
+      <div class="app-modal-footer flex justify-end gap-2">
+        <button type="button" (click)="portalCredsStudent.set(null)" class="app-btn-outline">Close</button>
+        <button type="button" [disabled]="isProvisioningPortal()" (click)="savePortalCredentials()" class="app-btn-primary">
+          <i *ngIf="isProvisioningPortal()" class="ri-loader-4-line animate-spin"></i>
+          <span>{{ portalCredsStudent()?.hasPortalAccount ? 'Update Password' : 'Enable Student Login' }}</span>
         </button>
       </div>
     </div>

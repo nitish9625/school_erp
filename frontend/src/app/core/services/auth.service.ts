@@ -66,7 +66,13 @@ export class AuthService {
 
         if (payload && payload.success && payload.token && payload.user) {
           this.handleSuccessfulAuth(payload);
-          this.router.navigate(['/']);
+          const parsedUrl = this.router.parseUrl(this.router.url);
+          const returnUrl = parsedUrl.queryParams['returnUrl'];
+          if (returnUrl && typeof returnUrl === 'string' && returnUrl.startsWith('/') && !returnUrl.startsWith('/auth')) {
+            this.router.navigateByUrl(returnUrl);
+          } else {
+            this.router.navigate(['/']);
+          }
         } else {
           this.loginError.set(payload?.message || 'Invalid credentials or organization access denied.');
         }

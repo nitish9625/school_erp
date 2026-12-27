@@ -31,6 +31,31 @@ import {
   MasterDataPage,
   HRMastersPage,
   AcademicAssignmentsPage,
+  EmployeesPage,
+  EmployeeNewPage,
+  StaffAttendancePage,
+  StudentAttendancePage,
+  LeavePage,
+  PayrollPage,
+  HiringPage,
+  WebsitePage,
+  AttendancePage,
+  GateDeskPage,
+  ExaminationsPage,
+  AdmissionsPage,
+  TimetablePage,
+  BellSchedulesPage,
+  HomeworkPage,
+  SyllabusPage,
+  BookListPage,
+  FinancePage,
+  ServicesPage,
+  PreschoolPage,
+  ReportsPage,
+  CommunicationPage,
+  TemplateDesignersPage,
+  SettingsPage,
+  AuditCenterPage,
 } from './pages';
 import { authGuard } from './core/guards';
 
@@ -62,6 +87,213 @@ export const routes: Routes = [
         path: 'dashboard',
         component: HomePage
       },
+
+      // Administration Suite
+      {
+        path: 'employees',
+        component: EmployeesPage
+      },
+      {
+        path: 'employees/new',
+        component: EmployeeNewPage
+      },
+      {
+        path: 'staff-attendance',
+        component: StaffAttendancePage
+      },
+      {
+        path: 'employee-attendance',
+        redirectTo: 'staff-attendance',
+        pathMatch: 'full'
+      },
+      {
+        path: 'student-attendance',
+        component: StudentAttendancePage
+      },
+      {
+        path: 'attendance',
+        component: AttendancePage
+      },
+      {
+        path: 'leave',
+        component: LeavePage
+      },
+      {
+        path: 'payroll',
+        component: PayrollPage
+      },
+      {
+        path: 'hiring',
+        component: HiringPage
+      },
+      {
+        path: 'website',
+        component: WebsitePage
+      },
+
+      // Campus Operations & Gate Desk
+      {
+        path: 'gate',
+        component: GateDeskPage
+      },
+      {
+        path: 'gate-desk',
+        redirectTo: 'gate',
+        pathMatch: 'full'
+      },
+
+      // Academics Suite
+      {
+        path: 'admissions',
+        component: AdmissionsPage
+      },
+      {
+        path: 'timetable',
+        component: TimetablePage
+      },
+      {
+        path: 'bell-schedules',
+        component: BellSchedulesPage
+      },
+      {
+        path: 'homework',
+        component: HomeworkPage
+      },
+      {
+        path: 'syllabus',
+        component: SyllabusPage
+      },
+      {
+        path: 'book-list',
+        component: BookListPage
+      },
+      {
+        path: 'examinations',
+        component: ExaminationsPage
+      },
+      {
+        path: 'exams',
+        redirectTo: 'examinations',
+        pathMatch: 'full'
+      },
+
+      // Finance & Fees
+      {
+        path: 'finance',
+        component: FinancePage
+      },
+      {
+        path: 'finance/dashboard',
+        component: FinancePage
+      },
+      {
+        path: 'finance/fees',
+        component: FinancePage
+      },
+      {
+        path: 'finance/settings',
+        component: FinancePage
+      },
+
+      // Campus Services
+      {
+        path: 'services',
+        component: ServicesPage
+      },
+      {
+        path: 'transport',
+        component: ServicesPage
+      },
+      {
+        path: 'library',
+        component: ServicesPage
+      },
+      {
+        path: 'hostel',
+        component: ServicesPage
+      },
+      {
+        path: 'inventory',
+        component: ServicesPage
+      },
+
+      // Preschool & Daycare
+      {
+        path: 'preschool',
+        component: PreschoolPage
+      },
+
+      // Reports Center
+      {
+        path: 'reports',
+        component: ReportsPage
+      },
+
+      // Communication & Notices
+      {
+        path: 'communication',
+        component: CommunicationPage
+      },
+      {
+        path: 'communication/notice-board',
+        component: CommunicationPage
+      },
+      {
+        path: 'communication/dashboard',
+        component: CommunicationPage
+      },
+      {
+        path: 'communication/message-center',
+        component: CommunicationPage
+      },
+
+      // Template Designers & Document Studio
+      {
+        path: 'template-designers',
+        component: TemplateDesignersPage
+      },
+      {
+        path: 'template-designers/id-cards',
+        component: TemplateDesignersPage,
+        data: { studioTab: 'id-cards' }
+      },
+      {
+        path: 'template-designers/admit-cards',
+        component: TemplateDesignersPage,
+        data: { studioTab: 'admit-cards' }
+      },
+      {
+        path: 'template-designers/certificates',
+        component: TemplateDesignersPage,
+        data: { studioTab: 'certificates' }
+      },
+      {
+        path: 'template-designers/report-cards',
+        component: TemplateDesignersPage,
+        data: { studioTab: 'report-cards' }
+      },
+      {
+        path: 'template-designers/birthday-cards',
+        component: TemplateDesignersPage,
+        data: { studioTab: 'requests' }
+      },
+      {
+        path: 'template-designers/form-builder',
+        redirectTo: 'form-setup',
+        pathMatch: 'full'
+      },
+
+      // Settings & Audit
+      {
+        path: 'settings',
+        component: SettingsPage
+      },
+      {
+        path: 'audit-center',
+        component: AuditCenterPage
+      },
+
+      // Tenant Organization & Users
       {
         path: 'organization',
         component: OrganizationPage
@@ -79,6 +311,11 @@ export const routes: Routes = [
       {
         path: 'group',
         component: GroupPage
+      },
+      {
+        path: 'masters',
+        redirectTo: 'group',
+        pathMatch: 'full'
       },
       {
         path: 'group/edit-permissions/:id',
@@ -122,6 +359,8 @@ export const routes: Routes = [
         path: 'form-setup',
         component: FormSetupPage
       },
+
+      // School Setup Modules
       {
         path: 'school-setup/academic-sessions',
         component: AcademicSessionsPage
@@ -308,7 +547,6 @@ export const routes: Routes = [
         pathMatch: 'full'
       },
 
-
       {
         path: 'school-setup',
         redirectTo: 'school-setup/academic-sessions',
@@ -327,4 +565,3 @@ export const routes: Routes = [
     redirectTo: ''
   }
 ];
-

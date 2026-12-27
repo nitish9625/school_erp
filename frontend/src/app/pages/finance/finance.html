@@ -1,0 +1,208 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+        <span>Finance & Accounts</span>
+        <i class="ri-arrow-right-s-line text-xs"></i>
+        <span class="text-slate-800 dark:text-slate-200 font-semibold">Fee Collection Desk</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Finance & Fees Center</h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        Manage fee structures, record student fee payments, generate receipts, and track collection reconciliations.
+      </p>
+    </div>
+
+    <button
+      (click)="openCollectModal()"
+      class="px-4 py-2.5 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition flex items-center gap-2 w-fit"
+    >
+      <i class="ri-hand-coin-line text-sm"></i>
+      <span>Collect Student Fee</span>
+    </button>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Collections Recorded</span>
+      <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-0.5">₹{{ totalCollected().toLocaleString() }}</p>
+    </div>
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Today's Cash Desk</span>
+      <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">₹9,500</p>
+    </div>
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Online & UPI</span>
+      <p class="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-0.5">₹22,700</p>
+    </div>
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Pending Installments Due</span>
+      <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">18 Students</p>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+    <div class="relative flex-1 max-w-md">
+      <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Search student, admission number, receipt..."
+        class="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-blue-500 transition"
+      />
+    </div>
+
+    <div class="flex items-center gap-2">
+      <select
+        [ngModel]="selectedMode()"
+        (ngModelChange)="selectedMode.set($event)"
+        class="px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none"
+      >
+        <option value="ALL">All Payment Modes</option>
+        <option value="UPI">UPI</option>
+        <option value="CASH">Cash</option>
+        <option value="NET_BANKING">Net Banking</option>
+        <option value="CHEQUE">Cheque</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Fee Collection Table -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+          <tr>
+            <th class="py-3 px-4">Receipt No</th>
+            <th class="py-3 px-4">Student & Class</th>
+            <th class="py-3 px-4">Fee Head</th>
+            <th class="py-3 px-4">Amount</th>
+            <th class="py-3 px-4">Payment Mode</th>
+            <th class="py-3 px-4">Date</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-right">Receipt</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (c of filteredCollections(); track c.id) {
+            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4 font-mono font-bold text-blue-600 dark:text-blue-400">{{ c.receiptNo }}</td>
+              <td class="py-3 px-4">
+                <span class="font-bold text-slate-900 dark:text-white block">{{ c.studentName }}</span>
+                <span class="text-slate-400 text-[11px]">{{ c.admissionNo }} &bull; {{ c.className }}</span>
+              </td>
+              <td class="py-3 px-4 text-slate-700 dark:text-slate-300 font-medium">{{ c.feeHead }}</td>
+              <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">₹{{ c.amount.toLocaleString() }}</td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  {{ c.paymentMode }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-slate-500 whitespace-nowrap">{{ c.date }}</td>
+              <td class="py-3 px-4">
+                <span
+                  [class]="'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap border ' + (c.status === 'PAID' ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60')"
+                >
+                  {{ c.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <button class="px-2.5 py-1 text-xs font-semibold rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition flex items-center gap-1 ml-auto">
+                  <i class="ri-printer-line"></i>
+                  <span>Print</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Collect Modal -->
+  @if (isCollectModalOpen()) {
+    <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Record Student Fee Collection</h3>
+          <button (click)="closeCollectModal()" class="text-slate-400 hover:text-slate-600">
+            <i class="ri-close-line text-lg"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3.5 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Student Full Name *</label>
+            <input
+              type="text"
+              [(ngModel)]="newReceipt.studentName"
+              placeholder="e.g. Aarav Sharma"
+              class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Admission No</label>
+              <input
+                type="text"
+                [(ngModel)]="newReceipt.admissionNo"
+                placeholder="ADM-2026-..."
+                class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Class</label>
+              <input
+                type="text"
+                [(ngModel)]="newReceipt.className"
+                class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Fee Head</label>
+            <input
+              type="text"
+              [(ngModel)]="newReceipt.feeHead"
+              class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Amount (₹) *</label>
+              <input
+                type="number"
+                [(ngModel)]="newReceipt.amount"
+                class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Payment Mode</label>
+              <select
+                [(ngModel)]="newReceipt.paymentMode"
+                class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+              >
+                <option value="UPI">UPI / QR</option>
+                <option value="CASH">Cash</option>
+                <option value="NET_BANKING">Net Banking</option>
+                <option value="CHEQUE">Cheque</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+          <button (click)="closeCollectModal()" class="px-4 py-2 text-xs font-semibold rounded-lg text-slate-600 hover:bg-slate-100">
+            Cancel
+          </button>
+          <button (click)="saveReceipt()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+            Save & Print Receipt
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

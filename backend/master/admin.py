@@ -8,11 +8,28 @@ from unfold.decorators import display
 
 from .models import (
     Country, State, City, Organization, SystemMenu, MenuAudience, OrganizationType,
-    MenuGroup, MenuGroupMenu, FormFieldConfig, Teacher, Student
+    MenuGroup, MenuGroupMenu, FormFieldConfig, Teacher, Student, OrganizationMenuConfig
 )
 
 
+@admin.register(OrganizationMenuConfig)
+class OrganizationMenuConfigAdmin(ModelAdmin):
+    list_display = ("organization", "menu", "is_enabled", "custom_title", "custom_order", "updated_at")
+    list_filter = ("is_enabled", "organization")
+    search_fields = ("organization__name", "organization__code", "menu__title", "menu__permission_code", "custom_title")
+
+
+@admin.register(MenuGroupMenu)
+class MenuGroupMenuAdmin(ModelAdmin):
+    list_display = ("menu_group", "system_menu", "order_index")
+    list_filter = ("menu_group",)
+    search_fields = ("menu_group__name", "system_menu__title", "system_menu__permission_code")
+    autocomplete_fields = ("system_menu",)
+    ordering = ("menu_group__name", "order_index")
+
+
 @admin.register(Country)
+
 class CountryAdmin(ModelAdmin):
     list_display = (
         "name",
@@ -126,6 +143,9 @@ class MenuGroupAdmin(ModelAdmin):
     ordering = ("name",)
     inlines = [MenuGroupMenuInline]
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("menu_group_menus", "organizations")
+
     fieldsets = (
         (
             "Menu Group Details",
@@ -180,6 +200,14 @@ class OrganizationAdmin(ModelAdmin):
     )
     autocomplete_fields = ("country", "state", "city")
     ordering = ("name",)
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("country", "state", "city", "menu_group")
+            .prefetch_related("menus")
+        )
 
     fieldsets = (
         (
@@ -336,6 +364,15 @@ class SystemMenuAdmin(ModelAdmin):
     )
     filter_horizontal = ("organizations",)
     ordering = ("module_group", "order_index", "id")
+    list_per_page = 50
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("parent")
+            .prefetch_related("organizations")
+        )
 
     fieldsets = (
         (

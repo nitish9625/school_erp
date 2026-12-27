@@ -1,4 +1,4 @@
-<header class="sticky top-0 z-20 flex items-center justify-between h-20 px-6 bg-white/90 dark:bg-[#111726]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-200">
+<header class="sticky top-0 z-30 flex items-center justify-between h-20 px-6 bg-white/90 dark:bg-[#111726]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-200">
   <!-- Left: Institution Identity (Link to Organization Profile) -->
   <a routerLink="/organization" class="flex items-center gap-3 group hover:opacity-90 transition-all cursor-pointer">
     <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white shadow-sm shadow-blue-500/20 group-hover:scale-105 transition-transform">
@@ -19,8 +19,7 @@
     </div>
   </a>
 
-
-  <!-- Right: User Profile & Actions -->
+  <!-- Right: User Profile Dropdown & Actions -->
   <div class="flex items-center gap-3 sm:gap-4">
     <!-- Fullscreen Toggle Button -->
     <button
@@ -45,39 +44,134 @@
       class="relative flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shadow-xs cursor-pointer group"
     >
       @if (themeService.isDarkMode()) {
-        <!-- Sun icon for switching to light -->
         <i class="ri-sun-line text-base text-amber-400 group-hover:rotate-45 transition-transform duration-300"></i>
       } @else {
-        <!-- Moon icon for switching to dark -->
         <i class="ri-moon-line text-base text-slate-600 group-hover:-rotate-12 transition-transform duration-300"></i>
       }
     </button>
 
-    <!-- User identity card -->
-    <div class="flex items-center gap-3">
-      <img 
-        [src]="authService.currentUser()?.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80'" 
-        alt="Avatar"
-        class="w-9 h-9 rounded-full object-cover ring-2 ring-blue-500/20 shadow-xs"
-      />
+    <!-- User Account Dropdown -->
+    <div class="relative pl-2 border-l border-slate-200 dark:border-slate-800">
+      <button
+        id="user-menu-trigger"
+        type="button"
+        (click)="toggleMenu($event)"
+        [attr.aria-expanded]="isMenuOpen()"
+        aria-haspopup="menu"
+        class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+      >
+        @if (authService.currentUser()?.profileImage) {
+          <img
+            [src]="authService.currentUser()?.profileImage"
+            alt="Avatar"
+            class="w-9 h-9 rounded-full object-cover ring-2 ring-blue-500/20 shadow-xs"
+          />
+        } @else {
+          <div class="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-xs ring-2 ring-blue-500/20">
+            {{ initials() }}
+          </div>
+        }
 
-      <div class="hidden sm:block text-left">
-        <p class="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 leading-snug">
-          {{ authService.currentUser()?.firstName }} {{ authService.currentUser()?.lastName }}
-        </p>
-        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-          {{ authService.currentUser()?.role?.name || (authService.currentUser()?.isOrgAdmin ? 'Administrator' : 'User') }}
-        </p>
-      </div>
+        <div class="hidden sm:block text-left">
+          <p class="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 leading-snug">
+            {{ fullName() }}
+          </p>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+            {{ authService.currentUser()?.role?.name || (authService.currentUser()?.isOrgAdmin ? 'Administrator' : 'User') }}
+          </p>
+        </div>
+
+        <i
+          class="ri-arrow-down-s-line text-slate-400 text-base transition-transform duration-200"
+          [class.rotate-180]="isMenuOpen()"
+        ></i>
+      </button>
+
+      @if (isMenuOpen()) {
+        <div
+          id="user-menu-dropdown"
+          role="menu"
+          class="absolute right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-xl py-2 z-50"
+        >
+          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                {{ initials() }}
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ fullName() }}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ authService.currentUser()?.email || authService.currentUser()?.username }}</p>
+              </div>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between text-[11px]">
+              <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-sky-300 font-semibold">
+                {{ authService.currentUser()?.role?.name || (authService.currentUser()?.isOrgAdmin ? 'Administrator' : 'Staff') }}
+              </span>
+              <span class="text-slate-400 truncate max-w-[140px]">{{ currentOrg()?.code }}</span>
+            </div>
+          </div>
+
+          <div class="py-1.5">
+            <a
+              routerLink="/organization"
+              (click)="closeMenu()"
+              role="menuitem"
+              class="flex items-center gap-3 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
+            >
+              <i class="ri-building-2-line text-base text-blue-600 dark:text-sky-400"></i>
+              <span>Institution Profile</span>
+            </a>
+            <a
+              routerLink="/template-designers/id-cards"
+              (click)="closeMenu()"
+              role="menuitem"
+              class="flex items-center gap-3 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
+            >
+              <i class="ri-id-card-line text-base text-blue-600 dark:text-sky-400"></i>
+              <span>Cards &amp; Document Studio</span>
+            </a>
+            <a
+              routerLink="/settings"
+              (click)="closeMenu()"
+              role="menuitem"
+              class="flex items-center gap-3 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
+            >
+              <i class="ri-settings-3-line text-base text-blue-600 dark:text-sky-400"></i>
+              <span>System Settings</span>
+            </a>
+            <a
+              routerLink="/audit-center"
+              (click)="closeMenu()"
+              role="menuitem"
+              class="flex items-center gap-3 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
+            >
+              <i class="ri-shield-check-line text-base text-blue-600 dark:text-sky-400"></i>
+              <span>Audit &amp; Activity Center</span>
+            </a>
+          </div>
+
+          <div class="border-t border-slate-100 dark:border-slate-800 pt-1.5 mt-1">
+            <button
+              type="button"
+              (click)="themeService.toggleTheme()"
+              role="menuitem"
+              class="w-full flex items-center gap-3 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+            >
+              <i [class]="themeService.isDarkMode() ? 'ri-sun-line text-base text-amber-400' : 'ri-moon-line text-base text-slate-500'"></i>
+              <span>{{ themeService.isDarkMode() ? 'Switch to Light Mode' : 'Switch to Dark Mode' }}</span>
+            </button>
+            <button
+              type="button"
+              (click)="logout()"
+              role="menuitem"
+              class="w-full flex items-center gap-3 px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+            >
+              <i class="ri-logout-box-r-line text-base"></i>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      }
     </div>
-
-    <!-- Sign Out button -->
-    <button 
-      (click)="authService.logout()"
-      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 hover:border-rose-200 dark:hover:border-rose-500/20 transition-colors"
-    >
-      <app-icon name="log-out" [size]="14" />
-      <span>Sign Out</span>
-    </button>
   </div>
 </header>

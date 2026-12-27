@@ -1,32 +1,58 @@
 const fs = require('fs');
 const path = require('path');
 
-const srcDir = path.resolve(__dirname, '../dist/school-erp-client/browser');
-const destDir = path.resolve(__dirname, '../../backend/frontend');
+const frontendRoot = path.resolve(__dirname, '..');
+const backendFrontendRoot = path.resolve(__dirname, '../../backend/frontend');
 
-if (!fs.existsSync(srcDir)) {
-  console.error(`[ERROR] Build directory not found: ${srcDir}`);
-  console.error('Please run "npm run build" first.');
-  process.exit(1);
-}
+const targets = [
+  {
+    name: 'Admin ERP',
+    src: path.join(frontendRoot, 'dist/school-erp-client/browser'),
+    dest: backendFrontendRoot,
+    preserveSubdirs: new Set(['.gitkeep', 'student', 'teacher']),
+  },
+  {
+    name: 'Student Portal',
+    src: path.join(frontendRoot, 'dist/student-portal/browser'),
+    dest: path.join(backendFrontendRoot, 'student'),
+    preserveSubdirs: new Set(['.gitkeep']),
+    optional: true,
+  },
+  {
+    name: 'Teacher Portal',
+    src: path.join(frontendRoot, 'dist/teacher-portal/browser'),
+    dest: path.join(backendFrontendRoot, 'teacher'),
+    preserveSubdirs: new Set(['.gitkeep']),
+    optional: true,
+  },
+];
 
-// Ensure destination directory exists
-if (!fs.existsSync(destDir)) {
-  fs.mkdirSync(destDir, { recursive: true });
-}
-
-// Clean old files in backend/frontend before copying
-try {
-  const existingFiles = fs.readdirSync(destDir);
-  for (const file of existingFiles) {
-    if (file !== '.gitkeep') {
-      fs.rmSync(path.join(destDir, file), { recursive: true, force: true });
+for (const target of targets) {
+  if (!fs.existsSync(target.src)) {
+    if (target.optional) {
+      console.warn(`[SKIP] ${target.name} bundle not found: ${target.src}`);
+      continue;
     }
+    console.error(`[ERROR] Build directory not found: ${target.src}`);
+    console.error('Please run "npm run build" first.');
+    process.exit(1);
   }
-} catch (e) {
-  console.warn('[WARN] Could not clean old files:', e.message);
-}
 
-// Copy new bundle files
-fs.cpSync(srcDir, destDir, { recursive: true });
-console.log(`[SUCCESS] Copied Angular production bundle -> ${destDir}`);
+  if (!fs.existsSync(target.dest)) {
+    fs.mkdirSync(target.dest, { recursive: true });
+  }
+
+  try {
+    const existingFiles = fs.readdirSync(target.dest);
+    for (const file of existingFiles) {
+      if (!target.preserveSubdirs.has(file)) {
+        fs.rmSync(path.join(target.dest, file), { recursive: true, force: true });
+      }
+    }
+  } catch (e) {
+    console.warn(`[WARN] Could not clean old files in ${target.dest}:`, e.message);
+  }
+
+  fs.cpSync(target.src, target.dest, { recursive: true });
+  console.log(`[SUCCESS] Synced ${target.name} -> ${target.dest}`);
+}

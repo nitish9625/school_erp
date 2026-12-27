@@ -93,27 +93,14 @@ export class ClassesPage implements OnInit {
 
   // ─── Stat Cards Metrics (Shared Across Tabs) ──────────────────────────────
   readonly statCards = computed<TableStatCard[]>(() => {
-    const list = this.classLevels();
+    const list = this.classLevels().filter((c) => !c.isArchived);
+    const groupOf = (c: ClassLevel) => this.resolveClassGroup(c.classGroup, c.name);
 
-    const prePrimaryCount = list.filter(
-      (c) => (c.classGroup === 'PRE_PRIMARY' || c.classGroup === 'Pre-primary') && !c.isArchived
-    ).length;
-
-    const primaryCount = list.filter(
-      (c) => (c.classGroup === 'PRIMARY' || c.classGroup === 'Primary') && !c.isArchived
-    ).length;
-
-    const middleCount = list.filter(
-      (c) => (c.classGroup === 'MIDDLE' || c.classGroup === 'Middle') && !c.isArchived
-    ).length;
-
-    const highSchoolCount = list.filter(
-      (c) => (c.classGroup === 'HIGH_SCHOOL' || c.classGroup === 'High school') && !c.isArchived
-    ).length;
-
-    const higherSecCount = list.filter(
-      (c) => (c.classGroup === 'HIGHER_SECONDARY' || c.classGroup === 'Higher secondary') && !c.isArchived
-    ).length;
+    const prePrimaryCount = list.filter((c) => groupOf(c) === 'PRE_PRIMARY').length;
+    const primaryCount = list.filter((c) => groupOf(c) === 'PRIMARY').length;
+    const middleCount = list.filter((c) => groupOf(c) === 'MIDDLE').length;
+    const highSchoolCount = list.filter((c) => groupOf(c) === 'HIGH_SCHOOL').length;
+    const higherSecCount = list.filter((c) => groupOf(c) === 'HIGHER_SECONDARY').length;
 
     const secCount = this.sections().filter((s) => !s.isArchived).length;
 
@@ -138,7 +125,7 @@ export class ClassesPage implements OnInit {
       key: 'classGroup',
       header: 'GROUP',
       sortable: true,
-      formatter: (val) => this.formatGroupLabel(val),
+      formatter: (val, row) => this.formatGroupLabel(this.resolveClassGroup(val, row.name)),
     },
     {
       key: 'shortName',
@@ -802,6 +789,27 @@ export class ClassesPage implements OnInit {
   }
 
   // ─── Formatters ────────────────────────────────────────────────────────────
+  /** Normalizes raw classGroup or infers the academic tier from the class name. */
+  resolveClassGroup(groupKey?: string | null, className?: string): string | null {
+    if (groupKey && groupKey.trim()) {
+      return groupKey.trim().toUpperCase().replace(/[\s-]+/g, '_');
+    }
+    const name = (className || '').trim().toLowerCase();
+    if (!name) return null;
+    if (/(nursery|lkg|ukg|\bkg\b|pre[-\s]?kg|prep|playgroup|montessori)/.test(name)) {
+      return 'PRE_PRIMARY';
+    }
+    const gradeMatch = name.match(/(?:grade|class|std|standard)?\s*(\d{1,2})\b/);
+    if (gradeMatch) {
+      const n = Number(gradeMatch[1]);
+      if (n >= 1 && n <= 5) return 'PRIMARY';
+      if (n >= 6 && n <= 8) return 'MIDDLE';
+      if (n >= 9 && n <= 10) return 'HIGH_SCHOOL';
+      if (n >= 11 && n <= 12) return 'HIGHER_SECONDARY';
+    }
+    return null;
+  }
+
   formatGroupLabel(groupKey?: string | null): string {
     if (!groupKey) return '—';
     switch (groupKey.toUpperCase()) {

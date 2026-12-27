@@ -20,8 +20,11 @@ class EmailOrUsernameModelBackend(ModelBackend):
         org_code = organization_code or kwargs.get("organization_code")
 
         qs = UserModel.objects.filter(
-            Q(username__iexact=username) | Q(email__iexact=username)
-        )
+            Q(username__iexact=username)
+            | Q(email__iexact=username)
+            | Q(student_profile__admission_number__iexact=username)
+            | Q(teacher_profile__employee_id__iexact=username)
+        ).distinct()
         if org_code:
             qs_org = qs.filter(organization__code__iexact=org_code.strip())
             if qs_org.exists():

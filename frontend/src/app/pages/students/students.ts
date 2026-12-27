@@ -10,6 +10,7 @@ import {
   CREATE_STUDENT_MUTATION,
   UPDATE_STUDENT_MUTATION,
   DELETE_STUDENT_MUTATION,
+  PROVISION_STUDENT_PORTAL_ACCOUNT_MUTATION,
 } from '../../graphql';
 
 @Component({
@@ -75,6 +76,11 @@ export class StudentsPage implements OnInit {
   readonly isDeleteModalOpen = signal<boolean>(false);
   readonly deletingStudent = signal<Student | null>(null);
   readonly isDeleting = signal<boolean>(false);
+
+  // Student Portal Credentials Modal
+  readonly portalCredsStudent = signal<Student | null>(null);
+  portalPasswordInput = 'student123';
+  readonly isProvisioningPortal = signal<boolean>(false);
 
   // Distinct Classes / Grades for filter dropdown
   readonly gradesList = computed(() => {
@@ -371,6 +377,36 @@ export class StudentsPage implements OnInit {
   openViewModal(s: Student): void {
     this.viewingStudent.set(s);
     this.isViewModalOpen.set(true);
+  }
+
+  openPortalCredsModal(s: Student): void {
+    this.portalCredsStudent.set(s);
+    this.portalPasswordInput = 'student123';
+  }
+
+  savePortalCredentials(): void {
+    const s = this.portalCredsStudent();
+    if (!s) return;
+    this.isProvisioningPortal.set(true);
+    const pwd = (this.portalPasswordInput || '').trim() || 'student123';
+    this.graphql
+      .mutate<{ provisionStudentPortalAccount: Student }>(PROVISION_STUDENT_PORTAL_ACCOUNT_MUTATION, {
+        studentId: s.id,
+        password: pwd,
+      })
+      .subscribe({
+        next: (res) => {
+          this.isProvisioningPortal.set(false);
+          const uname = res?.provisionStudentPortalAccount?.portalUsername || s.admissionNumber.toLowerCase();
+          this.portalCredsStudent.set(null);
+          this.showToast(`Portal login ready for ${s.fullName}: username "${uname}", password "${pwd}".`);
+          this.fetchStudents();
+        },
+        error: (err) => {
+          this.isProvisioningPortal.set(false);
+          this.errorMessage.set(err?.message || 'Could not update portal login.');
+        },
+      });
   }
 
   confirmDelete(s: Student): void {

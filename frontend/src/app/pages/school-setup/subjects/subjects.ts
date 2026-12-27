@@ -151,7 +151,15 @@ export class SubjectsPage implements OnInit {
       })
       .subscribe({
         next: (res) => {
-          this.categories.set(res?.subjectCategories || []);
+          const raw = res?.subjectCategories || [];
+          const seen = new Set<string>();
+          const unique = raw.filter((c) => {
+            const k = (c.name || '').trim().toLowerCase();
+            if (!k || seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          this.categories.set(unique);
         },
         error: (err) => console.error('Failed to load categories:', err),
       });

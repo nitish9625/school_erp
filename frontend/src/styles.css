@@ -14,7 +14,6 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
     letter-spacing: -0.02em;
-    color: var(--color-text-main);
   }
 }
 
@@ -167,8 +166,8 @@
   --tx-code:               var(--color-primary);
 }
 
-/* ─── Global Component System (Pure SCSS/CSS Architecture) ───────────────── */
-
+/* ─── Global Component System (Tailwind v4 @layer components) ─────────────── */
+@layer components {
 /* 1. BUTTONS */
 .app-btn-primary {
   @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer select-none active:scale-[0.98];
@@ -288,6 +287,12 @@
   border: 1px solid var(--color-border);
   box-shadow: var(--card-shadow);
 }
+.app-stat-card > div {
+  width: 100%;
+}
+.app-stat-card:not(:has(> div)):not(:has(> .app-stat-icon)) {
+  @apply flex-col items-start gap-1;
+}
 .app-stat-card:hover {
   border-color: var(--color-primary-border);
   box-shadow: var(--card-shadow-hover);
@@ -354,9 +359,14 @@
   background-color: var(--color-surface-subtle);
 }
 
-.app-tab-btn-active {
-  @apply px-4 py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer select-none shadow-sm;
+.app-tab-btn-active,
+.app-tab-btn.active {
+  @apply px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer select-none shadow-sm;
   background-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+.app-tab-btn.active:hover {
+  background-color: var(--color-primary-hover);
   color: var(--color-primary-text);
 }
 
@@ -434,38 +444,53 @@
   box-shadow: var(--card-shadow);
 }
 
-.app-table {
+.app-table,
+.overflow-x-auto > table:not(.no-app-table),
+.app-table-wrapper > table {
   @apply w-full text-left border-collapse text-sm;
 }
 
-.app-table-thead {
+.app-table thead,
+.app-table-thead,
+.overflow-x-auto > table:not(.no-app-table) thead {
   @apply border-b text-xs uppercase tracking-wider font-semibold;
   background-color: var(--color-surface-subtle);
   border-color: var(--color-border);
   color: var(--color-text-sub);
 }
 
-.app-table-th {
-  @apply py-3.5 px-4 font-semibold;
+.app-table th,
+.app-table-th,
+.overflow-x-auto > table:not(.no-app-table) th {
+  @apply py-3.5 px-4 font-semibold whitespace-nowrap;
 }
 
-.app-table-tbody {
+.app-table tbody,
+.app-table-tbody,
+.overflow-x-auto > table:not(.no-app-table) tbody {
   @apply divide-y;
   border-color: var(--color-border);
 }
-.app-table-tbody > tr {
+.app-table tbody > tr,
+.app-table-tbody > tr,
+.overflow-x-auto > table:not(.no-app-table) tbody > tr {
+  @apply transition-colors border-b last:border-b-0;
   border-color: var(--color-border);
 }
 
 .app-table-tr {
   @apply transition-colors;
 }
-.app-table-tr:hover {
+.app-table tbody > tr:hover,
+.app-table-tr:hover,
+.overflow-x-auto > table:not(.no-app-table) tbody > tr:hover {
   background-color: var(--color-surface-subtle);
 }
 
-.app-table-td {
-  @apply py-3.5 px-4;
+.app-table td,
+.app-table-td,
+.overflow-x-auto > table:not(.no-app-table) td {
+  @apply py-3.5 px-4 align-middle;
   color: var(--color-text-main);
 }
 
@@ -766,6 +791,7 @@
   border-color: var(--color-border);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
+} /* end @layer components */
 
 /* ─── Scrollbar ───────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }

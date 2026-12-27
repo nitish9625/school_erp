@@ -525,10 +525,10 @@
 
   <!-- ─── 4. Table Shell (When View Mode is 'default' or 'compact') ─────────── -->
   <div *ngIf="viewMode() !== 'grid'" class="overflow-x-auto min-h-[220px] border-t border-slate-200 dark:border-slate-800">
-    <table class="w-full text-left border-collapse" [class.text-xs]="viewMode() === 'compact'">
+    <table class="app-table" [class.text-xs]="viewMode() === 'compact'">
       
       <!-- Thead -->
-      <thead class="bg-slate-50/75 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">
+      <thead class="app-table-thead">
         <tr>
           <!-- Master Selection Checkbox -->
           <th *ngIf="selectable" class="px-4 w-10" [class.py-2]="viewMode() === 'compact'" [class.py-3]="viewMode() !== 'compact'">

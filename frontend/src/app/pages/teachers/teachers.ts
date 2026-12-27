@@ -10,6 +10,7 @@ import {
   CREATE_TEACHER_MUTATION,
   UPDATE_TEACHER_MUTATION,
   DELETE_TEACHER_MUTATION,
+  PROVISION_TEACHER_PORTAL_ACCOUNT_MUTATION,
 } from '../../graphql';
 
 @Component({
@@ -73,6 +74,11 @@ export class TeachersPage implements OnInit {
   readonly isDeleteModalOpen = signal<boolean>(false);
   readonly deletingTeacher = signal<Teacher | null>(null);
   readonly isDeleting = signal<boolean>(false);
+
+  // Teacher Portal Credentials Modal
+  readonly portalCredsTeacher = signal<Teacher | null>(null);
+  portalPasswordInput = 'teacher123';
+  readonly isProvisioningPortal = signal<boolean>(false);
 
   // Distinct Departments for filter dropdown
   readonly departmentsList = computed(() => {
@@ -388,6 +394,36 @@ export class TeachersPage implements OnInit {
   openViewModal(t: Teacher): void {
     this.viewingTeacher.set(t);
     this.isViewModalOpen.set(true);
+  }
+
+  openPortalCredsModal(t: Teacher): void {
+    this.portalCredsTeacher.set(t);
+    this.portalPasswordInput = 'teacher123';
+  }
+
+  savePortalCredentials(): void {
+    const t = this.portalCredsTeacher();
+    if (!t) return;
+    this.isProvisioningPortal.set(true);
+    const pwd = (this.portalPasswordInput || '').trim() || 'teacher123';
+    this.graphql
+      .mutate<{ provisionTeacherPortalAccount: Teacher }>(PROVISION_TEACHER_PORTAL_ACCOUNT_MUTATION, {
+        teacherId: t.id,
+        password: pwd,
+      })
+      .subscribe({
+        next: (res) => {
+          this.isProvisioningPortal.set(false);
+          const uname = res?.provisionTeacherPortalAccount?.portalUsername || t.employeeId.toLowerCase();
+          this.portalCredsTeacher.set(null);
+          this.showToast(`Teacher Portal login ready for ${t.fullName}: username "${uname}", password "${pwd}".`);
+          this.fetchTeachers();
+        },
+        error: (err) => {
+          this.isProvisioningPortal.set(false);
+          this.errorMessage.set(err?.message || 'Could not update teacher portal login.');
+        },
+      });
   }
 
   confirmDelete(t: Teacher): void {

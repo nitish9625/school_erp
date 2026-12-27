@@ -1,0 +1,239 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+        <span>Campus Operations</span>
+        <i class="ri-arrow-right-s-line text-xs"></i>
+        <span class="text-slate-800 dark:text-slate-200 font-semibold">Security & Entry</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Gate Desk & Visitor Log</h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        Real-time security log for campus visitors, parents, vendors, and vehicle movement.
+      </p>
+    </div>
+
+    <button
+      (click)="openAddModal()"
+      class="px-4 py-2.5 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition flex items-center gap-2 w-fit"
+    >
+      <i class="ri-user-add-line text-sm"></i>
+      <span>Log New Visitor</span>
+    </button>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+      <div>
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Currently Inside Campus</span>
+        <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{{ insideCount() }}</p>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">
+        <i class="ri-door-open-line"></i>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+      <div>
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Checked Out Today</span>
+        <p class="text-2xl font-bold text-slate-700 dark:text-slate-300 mt-0.5">{{ checkedOutCount() }}</p>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center text-lg">
+        <i class="ri-check-double-line"></i>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+      <div>
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Entries Logged</span>
+        <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-0.5">{{ totalCount() }}</p>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg">
+        <i class="ri-shield-user-line"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+    <div class="relative flex-1 max-w-md">
+      <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Search visitor name, phone, badge or purpose..."
+        class="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-blue-500 transition"
+      />
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        (click)="statusFilter.set('ALL')"
+        [class.bg-slate-900]="statusFilter() === 'ALL'"
+        [class.text-white]="statusFilter() === 'ALL'"
+        [class.dark:bg-white]="statusFilter() === 'ALL'"
+        [class.dark:text-slate-900]="statusFilter() === 'ALL'"
+        class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+      >
+        All
+      </button>
+      <button
+        (click)="statusFilter.set('INSIDE')"
+        [class.bg-emerald-600]="statusFilter() === 'INSIDE'"
+        [class.text-white]="statusFilter() === 'INSIDE'"
+        class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+      >
+        Inside Only
+      </button>
+      <button
+        (click)="statusFilter.set('CHECKED_OUT')"
+        [class.bg-blue-600]="statusFilter() === 'CHECKED_OUT'"
+        [class.text-white]="statusFilter() === 'CHECKED_OUT'"
+        class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+      >
+        Checked Out
+      </button>
+    </div>
+  </div>
+
+  <!-- Visitor Table -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <tr>
+            <th class="py-3.5 px-4">Badge / ID</th>
+            <th class="py-3.5 px-4">Visitor Details</th>
+            <th class="py-3.5 px-4">Purpose & Meeting</th>
+            <th class="py-3.5 px-4">Vehicle</th>
+            <th class="py-3.5 px-4">Entry / Exit</th>
+            <th class="py-3.5 px-4">Status</th>
+            <th class="py-3.5 px-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (v of filteredVisitors(); track v.id) {
+            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition">
+              <td class="py-3 px-4 font-mono font-bold text-blue-600 dark:text-blue-400">
+                {{ v.badgeNumber }}
+              </td>
+              <td class="py-3 px-4">
+                <span class="font-bold text-slate-900 dark:text-white block">{{ v.visitorName }}</span>
+                <span class="text-slate-400 text-[11px]">{{ v.phone }}</span>
+              </td>
+              <td class="py-3 px-4">
+                <span class="font-medium text-slate-800 dark:text-slate-200 block">{{ v.purpose }}</span>
+                <span class="text-slate-400 text-[11px]">To meet: {{ v.whomToMeet }}</span>
+              </td>
+              <td class="py-3 px-4 text-slate-600 dark:text-slate-400">
+                {{ v.vehicleNumber || 'Pedestrian / Cab' }}
+              </td>
+              <td class="py-3 px-4 text-slate-600 dark:text-slate-400">
+                <div>In: {{ v.checkInTime }}</div>
+                <div *ngIf="v.checkOutTime" class="text-slate-400 text-[11px]">Out: {{ v.checkOutTime }}</div>
+              </td>
+              <td class="py-3 px-4">
+                <span
+                  [class.bg-emerald-100]="v.status === 'INSIDE'"
+                  [class.text-emerald-700]="v.status === 'INSIDE'"
+                  [class.dark:bg-emerald-950/60]="v.status === 'INSIDE'"
+                  [class.dark:text-emerald-300]="v.status === 'INSIDE'"
+                  [class.bg-slate-100]="v.status === 'CHECKED_OUT'"
+                  [class.text-slate-600]="v.status === 'CHECKED_OUT'"
+                  class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                >
+                  {{ v.status === 'INSIDE' ? 'Inside Campus' : 'Checked Out' }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                @if (v.status === 'INSIDE') {
+                  <button
+                    (click)="checkOut(v.id)"
+                    class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 hover:text-rose-600 transition"
+                  >
+                    Check Out
+                  </button>
+                } @else {
+                  <span class="text-slate-400 text-xs">Completed</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Visitor Modal -->
+  @if (isAddModalOpen()) {
+    <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Log Visitor Check-In</h3>
+          <button (click)="closeAddModal()" class="text-slate-400 hover:text-slate-600">
+            <i class="ri-close-line text-lg"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3.5 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Visitor Full Name *</label>
+            <input
+              type="text"
+              [(ngModel)]="newVisitor.visitorName"
+              placeholder="e.g. Ramesh Kumar"
+              class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile Number *</label>
+            <input
+              type="text"
+              [(ngModel)]="newVisitor.phone"
+              placeholder="+91 98765 43210"
+              class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Purpose of Visit</label>
+            <input
+              type="text"
+              [(ngModel)]="newVisitor.purpose"
+              placeholder="e.g. Fee Payment, Meeting Teacher, Admission"
+              class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Person / Office to Meet</label>
+            <input
+              type="text"
+              [(ngModel)]="newVisitor.whomToMeet"
+              placeholder="e.g. Principal Office, Class 8-A Teacher"
+              class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Vehicle Plate Number (Optional)</label>
+            <input
+              type="text"
+              [(ngModel)]="newVisitor.vehicleNumber"
+              placeholder="e.g. DL 03 AX 1234"
+              class="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+          <button (click)="closeAddModal()" class="px-4 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100">
+            Cancel
+          </button>
+          <button (click)="saveVisitor()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+            Check-In & Issue Badge
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

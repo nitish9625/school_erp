@@ -1224,3 +1224,143 @@ class PromotionLog(models.Model):
 
     def __str__(self):
         return f"{self.from_session.name} -> {self.to_session.name}: {self.status}"
+
+
+class StaffAttendance(models.Model):
+    """
+    Daily attendance record for teachers and administrative staff.
+    """
+    STATUS_CHOICES = [
+        ("PRESENT", "Present"),
+        ("ABSENT", "Absent"),
+        ("HALF_DAY", "Half Day"),
+        ("ON_LEAVE", "On Leave"),
+    ]
+
+    organization = models.ForeignKey(
+        "master.Organization",
+        on_delete=models.CASCADE,
+        related_name="staff_attendance_records",
+    )
+    teacher = models.ForeignKey(
+        "master.Teacher",
+        on_delete=models.CASCADE,
+        related_name="attendance_records",
+    )
+    date = models.DateField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PRESENT")
+    in_time = models.TimeField(null=True, blank=True)
+    out_time = models.TimeField(null=True, blank=True)
+    shift = models.ForeignKey(
+        "school_setup.Shift",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="staff_attendance",
+    )
+    remarks = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date", "teacher__first_name"]
+        unique_together = [("organization", "teacher", "date")]
+        verbose_name = "Staff Attendance"
+        verbose_name_plural = "Staff Attendance Records"
+
+    def __str__(self):
+        return f"{self.date} - {self.teacher.first_name} {self.teacher.last_name}: {self.status}"
+
+
+class StudentAttendance(models.Model):
+    """
+    Daily attendance record for students per class and section.
+    """
+    STATUS_CHOICES = [
+        ("PRESENT", "Present"),
+        ("ABSENT", "Absent"),
+        ("HALF_DAY", "Half Day"),
+        ("LEAVE", "Leave"),
+    ]
+
+    organization = models.ForeignKey(
+        "master.Organization",
+        on_delete=models.CASCADE,
+        related_name="student_attendance_records",
+    )
+    student = models.ForeignKey(
+        "master.Student",
+        on_delete=models.CASCADE,
+        related_name="attendance_records",
+    )
+    class_level = models.ForeignKey(
+        "school_setup.ClassLevel",
+        on_delete=models.CASCADE,
+        related_name="student_attendance",
+    )
+    section = models.ForeignKey(
+        "school_setup.Section",
+        on_delete=models.CASCADE,
+        related_name="student_attendance",
+    )
+    date = models.DateField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PRESENT")
+    remarks = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date", "student__first_name"]
+        unique_together = [("organization", "student", "date")]
+        verbose_name = "Student Attendance"
+        verbose_name_plural = "Student Attendance Records"
+
+    def __str__(self):
+        return f"{self.date} - {self.student.first_name} ({self.class_level.name}): {self.status}"
+
+
+class LeaveRequest(models.Model):
+    """
+    Leave requests and applications for faculty & staff.
+    """
+    TYPE_CHOICES = [
+        ("CASUAL", "Casual Leave"),
+        ("SICK", "Sick Leave"),
+        ("EARNED", "Earned Leave"),
+        ("MATERNITY", "Maternity / Paternity"),
+        ("COMPENSATORY", "Compensatory Leave"),
+    ]
+    STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("APPROVED", "Approved"),
+        ("REJECTED", "Rejected"),
+        ("CANCELLED", "Cancelled"),
+    ]
+
+    organization = models.ForeignKey(
+        "master.Organization",
+        on_delete=models.CASCADE,
+        related_name="leave_requests",
+    )
+    teacher = models.ForeignKey(
+        "master.Teacher",
+        on_delete=models.CASCADE,
+        related_name="leave_requests",
+    )
+    leave_type = models.CharField(max_length=30, choices=TYPE_CHOICES, default="CASUAL")
+    from_date = models.DateField()
+    to_date = models.DateField()
+    days_count = models.FloatField(default=1.0)
+    reason = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
+    rejection_reason = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-from_date", "-created_at"]
+        verbose_name = "Leave Request"
+        verbose_name_plural = "Leave Requests"
+
+    def __str__(self):
+        return f"{self.teacher.first_name} - {self.leave_type} ({self.from_date} to {self.to_date}): {self.status}"

@@ -5,7 +5,7 @@ from strawberry import auto
 import strawberry_django
 from .models import (
     Country, State, City, Organization, SystemMenu, MenuGroup,
-    FormFieldConfig, Teacher, Student, AcademicSession
+    FormFieldConfig, Teacher, Student, AcademicSession, OrganizationMenuConfig
 )
 
 
@@ -105,10 +105,78 @@ class OrganizationType:
         return self.get_accessible_menus().count()
 
 
+def _get_user_from_info(info: strawberry.types.Info):
+    from accounts.jwt_utils import get_user_from_jwt
+    request = getattr(info.context, "request", None) if info and info.context else None
+    user = None
+    if request:
+        auth_header = getattr(request, "headers", {}).get("Authorization") or getattr(request, "META", {}).get("HTTP_AUTHORIZATION")
+        if auth_header and auth_header.startswith("Bearer "):
+            user = get_user_from_jwt(auth_header.split(" ", 1)[1].strip())
+        if not user:
+            u = getattr(request, "user", None)
+            if u and getattr(u, "is_authenticated", False):
+                user = u
+    if not user and info and hasattr(info.context, "user"):
+        u = getattr(info.context, "user", None)
+        if u and getattr(u, "is_authenticated", False):
+            user = u
+    return user
+
+
+def _get_org_menu_override(menu: SystemMenu, info: strawberry.types.Info) -> Optional[OrganizationMenuConfig]:
+    user = _get_user_from_info(info)
+    org_id = getattr(user, "organization_id", None) if user else None
+    if not org_id:
+        return None
+    cache = getattr(info.context, "_org_menu_cfg_cache", None) if info and info.context else None
+    if cache is None:
+        cache = {
+            c.menu_id: c
+            for c in OrganizationMenuConfig.objects.filter(organization_id=org_id)
+        }
+        if info and info.context:
+            setattr(info.context, "_org_menu_cfg_cache", cache)
+    return cache.get(menu.id)
+
+
+def _resolve_visible_menu_children(menu: SystemMenu, info: strawberry.types.Info) -> list["SystemMenuType"]:
+    """Return active, non-hidden child menus filtered by the authenticated user's access."""
+    user = _get_user_from_info(info)
+
+    qs = menu.children.filter(is_active=True, is_hidden=False)
+    if user and not user.is_superuser:
+        code = menu.permission_code or ""
+        if code.startswith("student_portal."):
+            child_portal = "STUDENT"
+        elif code.startswith("teacher_portal."):
+            child_portal = "TEACHER"
+        else:
+            child_portal = None
+        acc_cache = getattr(info.context, "_accessible_menu_ids_cache", None) if info and info.context else None
+        if acc_cache is None:
+            acc_cache = {}
+            if info and info.context:
+                setattr(info.context, "_accessible_menu_ids_cache", acc_cache)
+        cache_key = (user.id, child_portal)
+        if cache_key not in acc_cache:
+            acc_cache[cache_key] = set(user.get_accessible_menus(portal=child_portal).values_list("id", flat=True))
+        qs = qs.filter(id__in=acc_cache[cache_key])
+    items = list(qs)
+    if user and getattr(user, "organization_id", None):
+        cfg_map = {
+            c.menu_id: c
+            for c in OrganizationMenuConfig.objects.filter(organization_id=user.organization_id)
+        }
+        items.sort(key=lambda m: (cfg_map[m.id].custom_order if (m.id in cfg_map and cfg_map[m.id].custom_order is not None) else m.order_index, m.id))
+    else:
+        items.sort(key=lambda m: (m.order_index, m.id))
+    return items
+
+
 @strawberry_django.type(SystemMenu)
 class SystemMenuType:
     id: auto
-    title: auto
     route: auto
     icon: auto
     applicable_to: auto
@@ -117,13 +185,32 @@ class SystemMenuType:
     badge_text: auto
     badge_color: auto
     is_hidden: auto
-    order_index: auto
     is_active: auto
     role: auto
-    children: list["SystemMenuType"]
+
+    @strawberry.field(description="Menu title (supports company-specific custom title override)")
+    def title(self, info: strawberry.types.Info) -> str:
+        cfg = _get_org_menu_override(self, info)
+        if cfg and cfg.custom_title:
+            return cfg.custom_title
+        return self.title
+
+    @strawberry.field(description="Effective display order index for this organization")
+    def order_index(self, info: strawberry.types.Info) -> int:
+        cfg = _get_org_menu_override(self, info)
+        if cfg and cfg.custom_order is not None:
+            return cfg.custom_order
+        return self.order_index
+
+    @strawberry.field(description="Active visible nested child items")
+    def children(self, info: strawberry.types.Info) -> list["SystemMenuType"]:
+        return _resolve_visible_menu_children(self, info)
 
     @strawberry.field(description="Alias for title matching frontend MenuItem format")
-    def label(self) -> str:
+    def label(self, info: strawberry.types.Info) -> str:
+        cfg = _get_org_menu_override(self, info)
+        if cfg and cfg.custom_title:
+            return cfg.custom_title
         return self.title
 
     @strawberry.field(description="Alias for route matching frontend MenuItem format")
@@ -148,28 +235,7 @@ class SystemMenuType:
 
     @strawberry.field(description="Active nested child items matching MenuItem.subItems")
     def sub_items(self, info: strawberry.types.Info) -> list["SystemMenuType"]:
-        from accounts.jwt_utils import get_user_from_jwt
-        request = getattr(info.context, "request", None) if info and info.context else None
-        user = None
-        if request:
-            auth_header = getattr(request, "headers", {}).get("Authorization") or getattr(request, "META", {}).get("HTTP_AUTHORIZATION")
-            if auth_header and auth_header.startswith("Bearer "):
-                token = auth_header.split(" ", 1)[1].strip()
-                user = get_user_from_jwt(token)
-            if not user:
-                u = getattr(request, "user", None)
-                if u and u.is_authenticated:
-                    user = u
-        if not user and info and hasattr(info.context, "user"):
-            u = getattr(info.context, "user", None)
-            if u and getattr(u, "is_authenticated", False):
-                user = u
-
-        qs = self.children.filter(is_active=True, is_hidden=False)
-        if user and not user.is_superuser:
-            accessible_ids = user.get_accessible_menus().values_list("id", flat=True)
-            qs = qs.filter(id__in=accessible_ids)
-        return list(qs.order_by("order_index", "id"))
+        return _resolve_visible_menu_children(self, info)
 
     @strawberry.field(description="Total organizations assigned to this menu")
     def organization_count(self) -> int:
@@ -274,6 +340,14 @@ class TeacherType:
     def custom_fields_json(self) -> str:
         return json.dumps(self.custom_fields_data or {})
 
+    @strawberry.field(description="Student Portal login username linked to this scholar")
+    def portal_username(self) -> Optional[str]:
+        return self.user.username if self.user_id else None
+
+    @strawberry.field(description="Whether this student has an active Portal user account")
+    def has_portal_account(self) -> bool:
+        return bool(self.user_id)
+
 
 @strawberry_django.type(Student)
 class StudentType:
@@ -306,6 +380,14 @@ class StudentType:
     @strawberry.field
     def custom_fields_json(self) -> str:
         return json.dumps(self.custom_fields_data or {})
+
+    @strawberry.field(description="Student Portal login username linked to this scholar")
+    def portal_username(self) -> Optional[str]:
+        return self.user.username if self.user_id else None
+
+    @strawberry.field(description="Whether this student has an active Portal user account")
+    def has_portal_account(self) -> bool:
+        return bool(self.user_id)
 
 
 @strawberry_django.type(AcademicSession)

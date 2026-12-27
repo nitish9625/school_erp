@@ -1,0 +1,100 @@
+{
+  "hash": "a1999759",
+  "configHash": "beb569be",
+  "lockfileHash": "41907efa",
+  "browserHash": "dcebb3b2",
+  "optimized": {
+    "@angular/common": {
+      "src": "../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
+      "file": "@angular_common.js",
+      "fileHash": "1d7e22fb",
+      "needsInterop": false
+    },
+    "@angular/common/http": {
+      "src": "../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
+      "file": "@angular_common_http.js",
+      "fileHash": "87393694",
+      "needsInterop": false
+    },
+    "@angular/core": {
+      "src": "../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
+      "file": "@angular_core.js",
+      "fileHash": "6fdf8ec1",
+      "needsInterop": false
+    },
+    "@angular/forms": {
+      "src": "../../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
+      "file": "@angular_forms.js",
+      "fileHash": "5948126d",
+      "needsInterop": false
+    },
+    "@angular/platform-browser": {
+      "src": "../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
+      "file": "@angular_platform-browser.js",
+      "fileHash": "d74c1584",
+      "needsInterop": false
+    },
+    "@angular/router": {
+      "src": "../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
+      "file": "@angular_router.js",
+      "fileHash": "0c98b514",
+      "needsInterop": false
+    },
+    "@apollo/client/core": {
+      "src": "../../../../../../node_modules/@apollo/client/core/index.js",
+      "file": "@apollo_client_core.js",
+      "fileHash": "f50719a0",
+      "needsInterop": false
+    },
+    "@apollo/client/link/context": {
+      "src": "../../../../../../node_modules/@apollo/client/link/context/index.js",
+      "file": "@apollo_client_link_context.js",
+      "fileHash": "33157a20",
+      "needsInterop": false
+    },
+    "apollo-angular": {
+      "src": "../../../../../../node_modules/apollo-angular/fesm2022/apollo-angular.mjs",
+      "file": "apollo-angular.js",
+      "fileHash": "adb65ff9",
+      "needsInterop": false
+    },
+    "apollo-angular/http": {
+      "src": "../../../../../../node_modules/apollo-angular/fesm2022/apollo-angular-http.mjs",
+      "file": "apollo-angular_http.js",
+      "fileHash": "ea9fb79b",
+      "needsInterop": false
+    },
+    "rxjs": {
+      "src": "../../../../../../node_modules/rxjs/dist/esm5/index.js",
+      "file": "rxjs.js",
+      "fileHash": "f6588bd7",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-VGUPJWN5": {
+      "file": "chunk-VGUPJWN5.js"
+    },
+    "chunk-45FWRDXZ": {
+      "file": "chunk-45FWRDXZ.js"
+    },
+    "chunk-R42IE6L6": {
+      "file": "chunk-R42IE6L6.js"
+    },
+    "chunk-45DGZF3S": {
+      "file": "chunk-45DGZF3S.js"
+    },
+    "chunk-GQAGE3YC": {
+      "file": "chunk-GQAGE3YC.js"
+    },
+    "chunk-QZX4JXUV": {
+      "file": "chunk-QZX4JXUV.js"
+    },
+    "chunk-ZNPIYEPN": {
+      "file": "chunk-ZNPIYEPN.js"
+    },
+    "chunk-PMYG7JA7": {
+      "file": "chunk-PMYG7JA7.js"
+    }
+  }
+}

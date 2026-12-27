@@ -168,7 +168,12 @@
                     }
                   </div>
 
-                  <span class="truncate">{{ sub.label }}</span>
+                  <span class="truncate flex-1">{{ sub.label }}</span>
+                  @if (sub.badgeText) {
+                    <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 ml-auto">
+                      {{ sub.badgeText }}
+                    </span>
+                  }
                 </a>
               }
             </div>

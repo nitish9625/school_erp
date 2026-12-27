@@ -5,7 +5,7 @@ from django.conf.urls.static import static
 from django.views.decorators.csrf import csrf_exempt
 from strawberry.django.views import GraphQLView
 from school_erp.schema import schema
-from school_erp.views import serve_angular_spa
+from school_erp.views import serve_angular_spa, serve_student_spa, serve_teacher_spa
 
 from django.views.generic.base import RedirectView
 
@@ -20,7 +20,15 @@ urlpatterns = [
 # Serve Django static files (admin assets, etc.)
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
-# Single Page Application (Angular) catch-all route:
+# Student & Teacher Portals served from backend/frontend/student/ and backend/frontend/teacher/
+urlpatterns += [
+    path('student', RedirectView.as_view(url='/student/', permanent=False)),
+    re_path(r'^student/(?P<path>.*)$', serve_student_spa, name='student_spa'),
+    path('teacher', RedirectView.as_view(url='/teacher/', permanent=False)),
+    re_path(r'^teacher/(?P<path>.*)$', serve_teacher_spa, name='teacher_spa'),
+]
+
+# Single Page Application (Angular Admin ERP) catch-all route:
 # Serves the frontend bundle from `backend/frontend/` at the root `/`
 # and falls back to index.html for client-side Angular routes.
 urlpatterns += [

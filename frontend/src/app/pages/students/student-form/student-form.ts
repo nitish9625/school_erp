@@ -54,6 +54,7 @@ export class StudentFormPage implements OnInit {
     guardianRelation: 'Father',
     address: '',
     status: 'ACTIVE',
+    portalPassword: '',
   };
 
   // Dynamic Custom Fields Model (key -> value)
@@ -246,6 +247,7 @@ export class StudentFormPage implements OnInit {
       address: this.formData['address']?.trim() || null,
       status: this.formData['status'] || 'ACTIVE',
       customFieldsJson: JSON.stringify(this.customData),
+      portalPassword: this.formData['portalPassword']?.trim() || null,
     };
 
     if (this.isEditing() && this.studentId()) {
@@ -270,10 +272,12 @@ export class StudentFormPage implements OnInit {
       this.graphql
         .mutate<{ createStudent: Student }>(CREATE_STUDENT_MUTATION, { input })
         .subscribe({
-          next: () => {
+          next: (res) => {
             this.isSaving.set(false);
-            this.successMessage.set('Scholar successfully enrolled!');
-            setTimeout(() => this.router.navigate(['/students']), 700);
+            const uname = res?.createStudent?.portalUsername || input.admissionNumber.toLowerCase();
+            const pwd = input.portalPassword || 'student123';
+            this.successMessage.set(`Scholar enrolled! Portal login ready — Username: ${uname} | Password: ${pwd}`);
+            setTimeout(() => this.router.navigate(['/students']), 1400);
           },
           error: (err) => {
             this.isSaving.set(false);

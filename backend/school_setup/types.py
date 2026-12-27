@@ -3,10 +3,11 @@ import strawberry
 from strawberry import auto
 import strawberry_django
 
-from master.types import OrganizationType, TeacherType
+from master.types import OrganizationType, TeacherType, StudentType
 from .models import (
     AcademicSession, Campus, ClassLevel, Section, Shift, ClassSectionMapping, NumberSeries, WorkingDaysConfig, Holiday, CalendarEvent,
-    Room, House, SubjectCategory, Subject, SubjectMapping, CurriculumTemplate, CurriculumTemplateSubject, AcademicStream, PromotionLog
+    Room, House, SubjectCategory, Subject, SubjectMapping, CurriculumTemplate, CurriculumTemplateSubject, AcademicStream, PromotionLog,
+    StaffAttendance, StudentAttendance, LeaveRequest
 )
 
 
@@ -584,4 +585,80 @@ class PromotionResultType:
     log: Optional[PromotionLogType] = None
 
 
+@strawberry_django.type(StaffAttendance)
+class StaffAttendanceType:
+    id: auto
+    date: auto
+    status: auto
+    in_time: auto
+    out_time: auto
+    remarks: auto
+    teacher: Optional[TeacherType]
+    shift: Optional[ShiftType]
+    organization: Optional[OrganizationType]
+    created_at: auto
+    updated_at: auto
 
+
+@strawberry.input
+class StaffAttendanceInput:
+    teacher_id: strawberry.ID
+    date: str
+    status: str
+    in_time: Optional[str] = None
+    out_time: Optional[str] = None
+    shift_id: Optional[strawberry.ID] = None
+    remarks: Optional[str] = ""
+    organization_id: Optional[strawberry.ID] = None
+
+
+@strawberry_django.type(StudentAttendance)
+class StudentAttendanceType:
+    id: auto
+    date: auto
+    status: auto
+    remarks: auto
+    student: Optional[StudentType]
+    class_level: Optional[ClassLevelType]
+    section: Optional[SectionType]
+    organization: Optional[OrganizationType]
+    created_at: auto
+    updated_at: auto
+
+
+@strawberry.input
+class StudentAttendanceInput:
+    student_id: strawberry.ID
+    class_level_id: strawberry.ID
+    section_id: strawberry.ID
+    date: str
+    status: str
+    remarks: Optional[str] = ""
+    organization_id: Optional[strawberry.ID] = None
+
+
+@strawberry_django.type(LeaveRequest)
+class LeaveRequestType:
+    id: auto
+    leave_type: auto
+    from_date: auto
+    to_date: auto
+    days_count: auto
+    reason: auto
+    status: auto
+    rejection_reason: auto
+    teacher: Optional[TeacherType]
+    organization: Optional[OrganizationType]
+    created_at: auto
+    updated_at: auto
+
+
+@strawberry.input
+class LeaveRequestInput:
+    teacher_id: strawberry.ID
+    leave_type: str
+    from_date: str
+    to_date: str
+    days_count: Optional[float] = 1.0
+    reason: Optional[str] = ""
+    organization_id: Optional[strawberry.ID] = None

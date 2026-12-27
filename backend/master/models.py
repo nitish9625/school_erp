@@ -258,12 +258,40 @@ class Organization(models.Model):
     def get_accessible_menus(self):
         """
         Returns SystemMenus accessible to this organization. Priority:
-        1. MenuGroup assigned → return menus from that group (active only),
-           including ancestor parent menus so hierarchical menus render properly.
-        2. Direct per-org M2M menus assigned → return those, plus ancestor parents.
+        1. MenuGroup assigned -> return menus from that group (active only) + ancestor parents.
+        2. Direct per-org M2M menus assigned -> return those + ancestor parents.
         3. Fallback: all active menus matching org_type or ALL.
+        Then applies per-company OrganizationMenuConfig (enable/disable) overrides.
         """
-        # Priority 1: MenuGroup-based access control
+        def _expand_tree(seed_ids: set[int]) -> set[int]:
+            all_ids = set(seed_ids)
+            current_ids = set(seed_ids)
+            while current_ids:
+                parent_ids = set(
+                    SystemMenu.objects.filter(id__in=current_ids, parent__isnull=False)
+                    .values_list("parent_id", flat=True)
+                ) - all_ids
+                if not parent_ids:
+                    break
+                all_ids.update(parent_ids)
+                current_ids = parent_ids
+
+            # Only auto-include children if a selected parent has NO explicit children in seed_ids
+            parents_with_explicit_children = set(
+                SystemMenu.objects.filter(id__in=seed_ids, parent__isnull=False).values_list("parent_id", flat=True)
+            )
+            leaf_parents = seed_ids - parents_with_explicit_children
+            while leaf_parents:
+                child_ids = set(
+                    SystemMenu.objects.filter(parent_id__in=leaf_parents, is_active=True)
+                    .values_list("id", flat=True)
+                ) - all_ids
+                if not child_ids:
+                    break
+                all_ids.update(child_ids)
+                leaf_parents = child_ids
+            return all_ids
+
         if self.menu_group_id:
             group_menu_ids = set(
                 SystemMenu.objects.filter(
@@ -271,67 +299,38 @@ class Organization(models.Model):
                     is_active=True,
                 ).values_list("id", flat=True)
             )
-            current_ids = set(group_menu_ids)
-            all_ids = set(group_menu_ids)
-            # Upward traversal: ensure parent headers are included
-            while current_ids:
-                parent_ids = set(
-                    SystemMenu.objects.filter(id__in=current_ids, parent__isnull=False)
-                    .values_list("parent_id", flat=True)
-                ) - all_ids
-                if not parent_ids:
-                    break
-                all_ids.update(parent_ids)
-                current_ids = parent_ids
-
-            # Downward traversal: ensure all submenus under selected main menus are included
-            current_parent_ids = set(all_ids)
-            while current_parent_ids:
-                child_ids = set(
-                    SystemMenu.objects.filter(parent_id__in=current_parent_ids, is_active=True)
-                    .values_list("id", flat=True)
-                ) - all_ids
-                if not child_ids:
-                    break
-                all_ids.update(child_ids)
-                current_parent_ids = child_ids
-
-            return SystemMenu.objects.filter(id__in=all_ids, is_active=True)
-
-        # Priority 2: Direct per-org menu assignment (legacy M2M)
-        if self.menus.exists():
+            all_ids = _expand_tree(group_menu_ids)
+        elif self.menus.exists():
             direct_ids = set(self.menus.filter(is_active=True).values_list("id", flat=True))
-            current_ids = set(direct_ids)
-            all_ids = set(direct_ids)
-            while current_ids:
-                parent_ids = set(
-                    SystemMenu.objects.filter(id__in=current_ids, parent__isnull=False)
-                    .values_list("parent_id", flat=True)
-                ) - all_ids
-                if not parent_ids:
-                    break
-                all_ids.update(parent_ids)
-                current_ids = parent_ids
+            all_ids = _expand_tree(direct_ids)
+        else:
+            all_ids = set(
+                SystemMenu.objects.filter(
+                    is_active=True,
+                    applicable_to__in=[MenuAudience.ALL, self.org_type],
+                ).values_list("id", flat=True)
+            )
 
-            # Downward traversal: include submenus
-            current_parent_ids = set(all_ids)
-            while current_parent_ids:
-                child_ids = set(
-                    SystemMenu.objects.filter(parent_id__in=current_parent_ids, is_active=True)
-                    .values_list("id", flat=True)
-                ) - all_ids
-                if not child_ids:
-                    break
-                all_ids.update(child_ids)
-                current_parent_ids = child_ids
+        # Apply explicit per-company enable/disable overrides
+        configs = list(self.menu_configs.values_list("menu_id", "is_enabled"))
+        if configs:
+            enabled_ids = {m_id for m_id, en in configs if en}
+            disabled_ids = {m_id for m_id, en in configs if not en}
+            if enabled_ids:
+                all_ids |= enabled_ids
+                # Ensure parent containers of explicitly enabled menus are included
+                cur = set(enabled_ids)
+                while cur:
+                    pids = set(
+                        SystemMenu.objects.filter(id__in=cur, parent__isnull=False).values_list("parent_id", flat=True)
+                    ) - all_ids
+                    if not pids:
+                        break
+                    all_ids.update(pids)
+                    cur = pids
+            all_ids -= disabled_ids
 
-            return SystemMenu.objects.filter(id__in=all_ids, is_active=True)
-
-        # Priority 3: Fallback to org-type match
-        return SystemMenu.objects.filter(
-            is_active=True,
-            applicable_to__in=[MenuAudience.ALL, self.org_type],
-        )
+        return SystemMenu.objects.filter(id__in=all_ids, is_active=True)
 
 
 class SystemMenu(models.Model):
@@ -663,6 +662,39 @@ class Student(models.Model):
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
+
+
+class OrganizationMenuConfig(models.Model):
+    """
+    Per-company/organization dynamic menu toggle & title/order override.
+    Lets every School, Institute, or Company enable/disable or customize
+    menus (including Student Portal & Teacher Portal menus) independently.
+    """
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="menu_configs",
+    )
+    menu = models.ForeignKey(
+        SystemMenu,
+        on_delete=models.CASCADE,
+        related_name="org_configs",
+    )
+    is_enabled = models.BooleanField(default=True)
+    custom_title = models.CharField(max_length=100, blank=True, default="")
+    custom_order = models.PositiveIntegerField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["custom_order", "menu__order_index", "id"]
+        unique_together = [("organization", "menu")]
+        verbose_name = "Organization Menu Config"
+        verbose_name_plural = "Organization Menu Configs"
+
+    def __str__(self):
+        state = "ON" if self.is_enabled else "OFF"
+        lbl = self.custom_title or self.menu.title
+        return f"[{self.organization.code}] {lbl} ({state})"
 
 
 # Re-export AcademicSession from dedicated school_setup app for backward compatibility

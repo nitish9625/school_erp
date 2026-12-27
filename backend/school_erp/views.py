@@ -163,36 +163,17 @@ def _get_content_type(file_path: Path) -> str:
     return content_type or "application/octet-stream"
 
 
-def serve_angular_spa(request, path: str = ""):
-    """
-    Serve the Angular Single Page Application (SPA):
-    1. If `path` matches an existing physical file inside FRONTEND_DIR, serve it with proper MIME & caching.
-    2. Otherwise (including root '/' and all Angular client-side routes like '/students', '/home', etc.),
-       serve FRONTEND_DIR / 'index.html' so Angular Router takes over.
-    3. If 'index.html' does not exist yet, render a helpful setup guide page.
-    """
-    # Never intercept admin or graphql endpoints with the Angular SPA
-    clean_p = path.strip("/")
-    if clean_p == "admin" or clean_p.startswith("admin/"):
-        from django.shortcuts import redirect
-        return redirect("/admin/")
-    if clean_p == "graphql" or clean_p.startswith("graphql/"):
-        from django.shortcuts import redirect
-        return redirect("/graphql/")
-
-    frontend_dir: Path = getattr(settings, "FRONTEND_DIR", settings.BASE_DIR / "frontend")
-
-    # If the user requested a specific relative path (e.g. main.js, styles.css, favicon.ico)
+def _serve_spa_bundle(request, bundle_dir: Path, path: str = ""):
+    """Serve static assets from `bundle_dir`, falling back to `index.html` for SPA routes."""
     if path:
-        target_path = (frontend_dir / path).resolve()
+        target_path = (bundle_dir / path).resolve()
 
         # Prevent directory traversal attacks
         try:
-            target_path.relative_to(frontend_dir.resolve())
+            target_path.relative_to(bundle_dir.resolve())
         except ValueError:
             raise Http404("Invalid file path.")
 
-        # If it's a physical file inside the frontend bundle, serve it directly
         if target_path.is_file():
             content_type = _get_content_type(target_path)
             response = FileResponse(open(target_path, "rb"), content_type=content_type)
@@ -206,15 +187,38 @@ def serve_angular_spa(request, path: str = ""):
 
             return response
 
-    # For SPA routes (root '/', '/home', '/students', '/school-setup/...', etc.), serve index.html
-    index_file = frontend_dir / "index.html"
+    index_file = bundle_dir / "index.html"
     if index_file.is_file():
         response = FileResponse(open(index_file, "rb"), content_type="text/html; charset=utf-8")
-        # Ensure browsers never cache index.html so frontend updates are instantaneous
         response["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response["Pragma"] = "no-cache"
         response["Expires"] = "0"
         return response
 
-    # Fallback when frontend bundle hasn't been added yet
     return HttpResponse(FALLBACK_HTML, status=200, content_type="text/html; charset=utf-8")
+
+
+def serve_angular_spa(request, path: str = ""):
+    """Serve the main Admin ERP Angular SPA from `backend/frontend/` at `/`."""
+    clean_p = path.strip("/")
+    if clean_p == "admin" or clean_p.startswith("admin/"):
+        from django.shortcuts import redirect
+        return redirect("/admin/")
+    if clean_p == "graphql" or clean_p.startswith("graphql/"):
+        from django.shortcuts import redirect
+        return redirect("/graphql/")
+
+    frontend_dir: Path = getattr(settings, "FRONTEND_DIR", settings.BASE_DIR / "frontend")
+    return _serve_spa_bundle(request, frontend_dir, path)
+
+
+def serve_student_spa(request, path: str = ""):
+    """Serve the Student Portal Angular SPA from `backend/frontend/student/` at `/student/`."""
+    frontend_dir: Path = getattr(settings, "FRONTEND_DIR", settings.BASE_DIR / "frontend")
+    return _serve_spa_bundle(request, frontend_dir / "student", path)
+
+
+def serve_teacher_spa(request, path: str = ""):
+    """Serve the Teacher Portal Angular SPA from `backend/frontend/teacher/` at `/teacher/`."""
+    frontend_dir: Path = getattr(settings, "FRONTEND_DIR", settings.BASE_DIR / "frontend")
+    return _serve_spa_bundle(request, frontend_dir / "teacher", path)

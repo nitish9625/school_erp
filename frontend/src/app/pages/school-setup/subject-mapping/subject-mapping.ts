@@ -98,7 +98,6 @@ export class SubjectMappingPage implements OnInit {
 
   loadPrerequisites(): void {
     const orgId = this.currentOrg()?.id ? String(this.currentOrg()?.id) : null;
-    if (!orgId) return;
 
     // Load Sessions
     this.graphql

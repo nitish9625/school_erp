@@ -5,7 +5,7 @@ from strawberry.types import Info
 from django.contrib.auth import authenticate, login as django_login
 from master.models import (
     Organization, SystemMenu, MenuAudience, OrganizationType, Country, State, City, MenuGroup, MenuGroupMenu,
-    FormFieldConfig, Teacher, Student, DEFAULT_TEACHER_FIELDS, DEFAULT_STUDENT_FIELDS
+    FormFieldConfig, Teacher, Student, OrganizationMenuConfig, DEFAULT_TEACHER_FIELDS, DEFAULT_STUDENT_FIELDS
 )
 from master.types import (
     OrganizationType as OrgGraphQLType,
@@ -20,13 +20,15 @@ from master.types import (
 )
 from school_setup.models import (
     AcademicSession, Campus, ClassLevel, Section, Shift, ClassSectionMapping, NumberSeries, WorkingDaysConfig, Holiday, CalendarEvent,
-    Room, House, SubjectCategory, Subject, SubjectMapping, CurriculumTemplate, CurriculumTemplateSubject, AcademicStream, PromotionLog
+    Room, House, SubjectCategory, Subject, SubjectMapping, CurriculumTemplate, CurriculumTemplateSubject, AcademicStream, PromotionLog,
+    StaffAttendance, StudentAttendance, LeaveRequest
 )
 from school_setup.types import (
     AcademicSessionType, CampusType, ClassLevelType, SectionType, ShiftType, ClassSectionMappingType, NumberSeriesType, WorkingDaysConfigType, HolidayType, HolidayInput, CalendarEventType, CalendarEventInput,
     RoomType, RoomInput, HouseType, HouseInput, SubjectCategoryType, SubjectCategoryInput, SubjectType, SubjectInput,
     SubjectMappingType, SubjectMappingInput, CurriculumTemplateType, CurriculumTemplateInput, CurriculumTemplateSubjectType, CurriculumTemplateSubjectInput,
-    AcademicStreamType, AcademicStreamInput, PromotionLogType, RunPromotionInput, PromotionResultType
+    AcademicStreamType, AcademicStreamInput, PromotionLogType, RunPromotionInput, PromotionResultType,
+    StaffAttendanceType, StaffAttendanceInput, StudentAttendanceType, StudentAttendanceInput, LeaveRequestType, LeaveRequestInput
 )
 from accounts.models import Role, RoleMenuPermission, User
 from accounts.types import (
@@ -38,6 +40,153 @@ from accounts.types import (
     PermissionCategoryType,
 )
 from accounts.jwt_utils import generate_jwt_token, get_user_from_jwt
+from student_portal.graphql_api import StudentPortalQuery, StudentPortalMutation
+from teacher_portal.graphql_api import TeacherPortalQuery, TeacherPortalMutation
+
+
+def _ensure_student_portal_user(
+    student: Student,
+    portal_password: Optional[str] = None,
+    update_password: bool = False,
+):
+    """Creates or updates an active Student Portal `accounts.User` linked to `student.user`."""
+    org = student.organization
+    student_role = Role.objects.filter(organization=org, name__icontains="student").first()
+    if not student_role:
+        student_role = Role.objects.create(
+            organization=org,
+            name="Student",
+            description="Student & Scholar Self-Service Portal Role",
+            is_system_role=True,
+        )
+        for m in SystemMenu.objects.filter(permission_code__startswith="student_portal."):
+            RoleMenuPermission.objects.get_or_create(
+                role=student_role,
+                menu=m,
+                defaults={
+                    "can_view": True,
+                    "can_create": True,
+                    "can_edit": True,
+                    "can_delete": False,
+                    "can_export": True,
+                },
+            )
+
+    clean_pwd = (portal_password or "").strip() or "student123"
+    if student.user_id and student.user:
+        u = student.user
+        changed_fields = []
+        if student.organization_id and u.organization_id != student.organization_id:
+            u.organization = student.organization
+            changed_fields.append("organization")
+        if student_role and not u.role_id:
+            u.role = student_role
+            changed_fields.append("role")
+        if update_password:
+            u.set_password(clean_pwd)
+            changed_fields.append("password")
+        if changed_fields:
+            u.save(update_fields=changed_fields)
+        return u
+
+    base_uname = (student.admission_number or f"student.{student.id}").strip().lower().replace(" ", "")
+    uname = base_uname
+    suffix = 1
+    while User.objects.filter(username__iexact=uname).exists():
+        uname = f"{base_uname}.{student.id}" if suffix == 1 else f"{base_uname}.{student.id}.{suffix}"
+        suffix += 1
+
+    email = (student.email or f"{uname}@{(org.code or 'school').lower()}.student.edu").strip()
+    user = User.objects.create_user(
+        username=uname,
+        email=email,
+        password=clean_pwd,
+        first_name=student.first_name or uname,
+        last_name=student.last_name or "",
+        phone_number=student.phone_number or "",
+        organization=org,
+        role=student_role,
+        is_active=True,
+    )
+    student.user = user
+    student.save(update_fields=["user"])
+    return user
+
+
+def _ensure_teacher_portal_user(
+    teacher: Teacher,
+    portal_password: Optional[str] = None,
+    update_password: bool = False,
+):
+    """Creates or updates an active Teacher Portal `accounts.User` linked to `teacher.user`."""
+    from django.db.models import Q
+
+    org = teacher.organization
+    teacher_role = (
+        Role.objects.filter(organization=org)
+        .filter(Q(name__icontains="teacher") | Q(name__icontains="trainer") | Q(name__icontains="faculty"))
+        .order_by("id")
+        .first()
+    )
+    if not teacher_role:
+        teacher_role = Role.objects.create(
+            organization=org,
+            name="Teacher",
+            description="Faculty & Teacher Self-Service Portal Role",
+            is_system_role=True,
+        )
+        for m in SystemMenu.objects.filter(permission_code__startswith="teacher_portal."):
+            RoleMenuPermission.objects.get_or_create(
+                role=teacher_role,
+                menu=m,
+                defaults={
+                    "can_view": True,
+                    "can_create": True,
+                    "can_edit": True,
+                    "can_delete": False,
+                    "can_export": True,
+                },
+            )
+
+    clean_pwd = (portal_password or "").strip() or "teacher123"
+    if teacher.user_id and teacher.user:
+        u = teacher.user
+        changed_fields = []
+        if teacher.organization_id and u.organization_id != teacher.organization_id:
+            u.organization = teacher.organization
+            changed_fields.append("organization")
+        if teacher_role and not u.role_id:
+            u.role = teacher_role
+            changed_fields.append("role")
+        if update_password:
+            u.set_password(clean_pwd)
+            changed_fields.append("password")
+        if changed_fields:
+            u.save(update_fields=changed_fields)
+        return u
+
+    base_uname = (teacher.employee_id or f"teacher.{teacher.id}").strip().lower().replace(" ", "")
+    uname = base_uname
+    suffix = 1
+    while User.objects.filter(username__iexact=uname).exists():
+        uname = f"{base_uname}.{teacher.id}" if suffix == 1 else f"{base_uname}.{teacher.id}.{suffix}"
+        suffix += 1
+
+    email = (teacher.email or f"{uname}@{(org.code or 'school').lower()}.faculty.edu").strip()
+    user = User.objects.create_user(
+        username=uname,
+        email=email,
+        password=clean_pwd,
+        first_name=teacher.first_name or uname,
+        last_name=teacher.last_name or "",
+        phone_number=teacher.phone_number or "",
+        organization=org,
+        role=teacher_role,
+        is_active=True,
+    )
+    teacher.user = user
+    teacher.save(update_fields=["user"])
+    return user
 
 
 def get_user_from_info(info: Info) -> Optional[User]:
@@ -90,12 +239,20 @@ def resolve_user_permissions(user: User) -> list[UserPermissionItemType]:
         return []
 
     org_menus = user.organization.get_accessible_menus()
+    cfg_map = {
+        c.menu_id: c
+        for c in OrganizationMenuConfig.objects.filter(organization_id=user.organization_id)
+    }
+
+    def _effective_title(m: SystemMenu) -> str:
+        c = cfg_map.get(m.id)
+        return c.custom_title if (c and c.custom_title) else m.title
 
     if user.is_org_admin:
         return [
             UserPermissionItemType(
                 menu_id=strawberry.ID(str(m.id)),
-                title=m.title,
+                title=_effective_title(m),
                 route=m.route,
                 icon=m.icon,
                 module_group=m.module_group,
@@ -118,7 +275,7 @@ def resolve_user_permissions(user: User) -> list[UserPermissionItemType]:
         items = [
             UserPermissionItemType(
                 menu_id=strawberry.ID(str(p.menu.id)),
-                title=p.menu.title,
+                title=_effective_title(p.menu),
                 route=p.menu.route,
                 icon=p.menu.icon,
                 module_group=p.menu.module_group,
@@ -156,6 +313,37 @@ def resolve_user_permissions(user: User) -> list[UserPermissionItemType]:
 
 
     return []
+
+
+@strawberry.type(description="Per-company portal menu toggle & label override item")
+class CompanyPortalMenuConfigType:
+    menu_id: strawberry.ID
+    permission_code: str
+    default_title: str
+    custom_title: str
+    effective_title: str
+    route: str
+    icon: str
+    parent_id: Optional[strawberry.ID]
+    parent_title: str
+    is_enabled: bool
+    order_index: int
+
+
+def _sort_menus_for_user(menus: list[SystemMenu], user: Optional[User]) -> list[SystemMenu]:
+    if not user or not getattr(user, "organization_id", None):
+        return sorted(menus, key=lambda m: (m.order_index, m.id))
+    cfg_map = {
+        c.menu_id: c
+        for c in OrganizationMenuConfig.objects.filter(organization_id=user.organization_id)
+    }
+    return sorted(
+        menus,
+        key=lambda m: (
+            cfg_map[m.id].custom_order if (m.id in cfg_map and cfg_map[m.id].custom_order is not None) else m.order_index,
+            m.id,
+        ),
+    )
 
 
 @strawberry.type(description="Authentication payload returned upon login")
@@ -247,6 +435,7 @@ class TeacherInput:
     status: Optional[str] = "ACTIVE"
     custom_fields_json: Optional[str] = None
     organization_id: Optional[strawberry.ID] = None
+    portal_password: Optional[str] = None
 
 
 @strawberry.input(description="Input for creating or updating a Student profile")
@@ -270,6 +459,7 @@ class StudentInput:
     status: Optional[str] = "ACTIVE"
     custom_fields_json: Optional[str] = None
     organization_id: Optional[strawberry.ID] = None
+    portal_password: Optional[str] = None
 
 
 @strawberry.input(description="Input for creating or updating an Academic Session")
@@ -571,7 +761,7 @@ def ensure_organization_form_fields(org: Organization, form_type: str):
 
 
 @strawberry.type
-class Query:
+class Query(StudentPortalQuery, TeacherPortalQuery):
 
     @strawberry.field(description="Returns the currently authenticated user session")
     def me(self, info: Info) -> Optional[UserType]:
@@ -580,18 +770,75 @@ class Query:
     @strawberry.field(
         description="Returns dynamic hierarchical menu tree accessible to the current user (where can_view=True)"
     )
-    def my_menus(self, info: Info) -> list[SystemMenuType]:
+    def my_menus(self, info: Info, portal: Optional[str] = None) -> list[SystemMenuType]:
         user = get_user_from_info(info)
+        target_portal = (portal or "").upper().strip()
         if not user:
-            # Preview fallback: all visible top-level menus
-            return list(
-                SystemMenu.objects.filter(is_active=True, is_hidden=False, parent__isnull=True).order_by(
-                    "order_index", "id"
+            qs = SystemMenu.objects.filter(is_active=True, is_hidden=False, parent__isnull=True)
+            if target_portal == "STUDENT":
+                qs = qs.filter(permission_code__startswith="student_portal.")
+            elif target_portal == "TEACHER":
+                qs = qs.filter(permission_code__startswith="teacher_portal.")
+            else:
+                qs = qs.exclude(permission_code__startswith="student_portal.").exclude(permission_code__startswith="teacher_portal.")
+            return list(qs.order_by("order_index", "id"))
+
+        accessible_menus = user.get_accessible_menus(portal=portal)
+        return _sort_menus_for_user(list(accessible_menus.filter(parent__isnull=True)), user)
+
+    @strawberry.field(
+        description="Lists all portal menus (STUDENT or TEACHER) with company-specific enable/disable and custom title overrides"
+    )
+    def company_portal_menu_configs(
+        self,
+        info: Info,
+        portal: str = "STUDENT",
+        organization_id: Optional[strawberry.ID] = None,
+    ) -> list[CompanyPortalMenuConfigType]:
+        user = get_user_from_info(info)
+        org = None
+        if organization_id:
+            org = Organization.objects.filter(id=organization_id).first()
+        if not org and user and user.organization_id:
+            org = user.organization
+        if not org:
+            org = Organization.objects.first()
+        if not org:
+            return []
+
+        prefix = "teacher_portal." if portal.upper().strip() == "TEACHER" else "student_portal."
+        menus = list(
+            SystemMenu.objects.select_related("parent")
+            .filter(is_active=True, permission_code__startswith=prefix)
+            .order_by("order_index", "id")
+        )
+        cfg_map = {
+            c.menu_id: c
+            for c in OrganizationMenuConfig.objects.filter(organization=org, menu__in=menus)
+        }
+        accessible_ids = set(org.get_accessible_menus().values_list("id", flat=True))
+        result: list[CompanyPortalMenuConfigType] = []
+        for m in menus:
+            cfg = cfg_map.get(m.id)
+            is_enabled = cfg.is_enabled if cfg else (m.id in accessible_ids)
+            c_title = cfg.custom_title if cfg else ""
+            order_val = cfg.custom_order if (cfg and cfg.custom_order is not None) else m.order_index
+            result.append(
+                CompanyPortalMenuConfigType(
+                    menu_id=strawberry.ID(str(m.id)),
+                    permission_code=m.permission_code,
+                    default_title=m.title,
+                    custom_title=c_title,
+                    effective_title=c_title or m.title,
+                    route=m.route or "",
+                    icon=m.icon or "ri-circle-line",
+                    parent_id=strawberry.ID(str(m.parent_id)) if m.parent_id else None,
+                    parent_title=m.parent.title if m.parent else "",
+                    is_enabled=is_enabled,
+                    order_index=order_val,
                 )
             )
-
-        accessible_menus = user.get_accessible_menus()
-        return list(accessible_menus.filter(parent__isnull=True).order_by("order_index", "id"))
+        return result
 
 
     @strawberry.field(
@@ -1063,6 +1310,8 @@ class Query:
         self,
         info: Info,
         organization_id: Optional[strawberry.ID] = None,
+        is_active: Optional[bool] = None,
+        is_archived: Optional[bool] = None,
     ) -> list[CampusType]:
         user = get_user_from_info(info)
         qs = Campus.objects.all()
@@ -1071,6 +1320,10 @@ class Query:
             target_org_id = user.organization.id
         if target_org_id:
             qs = qs.filter(organization_id=target_org_id)
+        if is_active is not None:
+            qs = qs.filter(is_active=is_active)
+        if is_archived is not None:
+            qs = qs.filter(is_archived=is_archived)
         return list(qs.select_related("organization").order_by("display_order", "-is_main", "name"))
 
     @strawberry.field(description="Returns class/grade levels for an organization")
@@ -1078,6 +1331,9 @@ class Query:
         self,
         info: Info,
         organization_id: Optional[strawberry.ID] = None,
+        class_group: Optional[str] = None,
+        is_active: Optional[bool] = None,
+        is_archived: Optional[bool] = None,
     ) -> list[ClassLevelType]:
         user = get_user_from_info(info)
         qs = ClassLevel.objects.all()
@@ -1086,6 +1342,12 @@ class Query:
             target_org_id = user.organization.id
         if target_org_id:
             qs = qs.filter(organization_id=target_org_id)
+        if class_group:
+            qs = qs.filter(class_group=class_group)
+        if is_active is not None:
+            qs = qs.filter(is_active=is_active)
+        if is_archived is not None:
+            qs = qs.filter(is_archived=is_archived)
         return list(qs.select_related("organization").order_by("display_order", "order_index", "name"))
 
     @strawberry.field(description="Returns sections for a class level or organization")
@@ -1094,6 +1356,8 @@ class Query:
         info: Info,
         class_level_id: Optional[strawberry.ID] = None,
         organization_id: Optional[strawberry.ID] = None,
+        is_active: Optional[bool] = None,
+        is_archived: Optional[bool] = None,
     ) -> list[SectionType]:
         user = get_user_from_info(info)
         qs = Section.objects.all()
@@ -1104,6 +1368,10 @@ class Query:
             qs = qs.filter(organization_id=target_org_id)
         if class_level_id:
             qs = qs.filter(class_level_id=class_level_id)
+        if is_active is not None:
+            qs = qs.filter(is_active=is_active)
+        if is_archived is not None:
+            qs = qs.filter(is_archived=is_archived)
         return list(qs.select_related("class_level", "organization").order_by("display_order", "name"))
 
     @strawberry.field(description="Returns academic shifts for an organization")
@@ -1430,6 +1698,7 @@ class Query:
         self,
         info: Info,
         organization_id: Optional[strawberry.ID] = None,
+        is_archived: Optional[bool] = None,
     ) -> list[NumberSeriesType]:
         user = get_user_from_info(info)
         target_org_id = organization_id
@@ -1461,6 +1730,9 @@ class Query:
             qs = NumberSeries.objects.filter(organization_id=target_org_id)
         else:
             qs = NumberSeries.objects.all()
+
+        if is_archived is not None:
+            qs = qs.filter(is_archived=is_archived)
 
         return list(qs.select_related("organization").order_by("display_order", "name"))
 
@@ -1634,8 +1906,71 @@ class Query:
 
 
 
+
+    @strawberry.field(description="Get staff attendance records")
+    def staff_attendances(
+        self,
+        info: Info,
+        date: str,
+        organization_id: Optional[strawberry.ID] = None,
+        shift_id: Optional[strawberry.ID] = None,
+    ) -> list[StaffAttendanceType]:
+        user = get_user_from_info(info)
+        target_org_id = organization_id
+        if not target_org_id and user and user.organization and not user.is_superuser:
+            target_org_id = user.organization.id
+        from datetime import datetime
+        d = datetime.strptime(date[:10], "%Y-%m-%d").date()
+        qs = StaffAttendance.objects.filter(date=d)
+        if target_org_id:
+            qs = qs.filter(organization_id=target_org_id)
+        if shift_id:
+            qs = qs.filter(shift_id=shift_id)
+        return list(qs.select_related("teacher", "shift", "organization"))
+
+    @strawberry.field(description="Get student attendance records")
+    def student_attendances(
+        self,
+        info: Info,
+        date: str,
+        class_level_id: strawberry.ID,
+        section_id: strawberry.ID,
+        organization_id: Optional[strawberry.ID] = None,
+    ) -> list[StudentAttendanceType]:
+        user = get_user_from_info(info)
+        target_org_id = organization_id
+        if not target_org_id and user and user.organization and not user.is_superuser:
+            target_org_id = user.organization.id
+        from datetime import datetime
+        d = datetime.strptime(date[:10], "%Y-%m-%d").date()
+        qs = StudentAttendance.objects.filter(date=d, class_level_id=class_level_id, section_id=section_id)
+        if target_org_id:
+            qs = qs.filter(organization_id=target_org_id)
+        return list(qs.select_related("student", "class_level", "section", "organization"))
+
+    @strawberry.field(description="Get leave requests")
+    def leave_requests(
+        self,
+        info: Info,
+        organization_id: Optional[strawberry.ID] = None,
+        status: Optional[str] = None,
+        teacher_id: Optional[strawberry.ID] = None,
+    ) -> list[LeaveRequestType]:
+        user = get_user_from_info(info)
+        target_org_id = organization_id
+        if not target_org_id and user and user.organization and not user.is_superuser:
+            target_org_id = user.organization.id
+        qs = LeaveRequest.objects.all()
+        if target_org_id:
+            qs = qs.filter(organization_id=target_org_id)
+        if status and status.upper() not in ["ALL", ""]:
+            qs = qs.filter(status=status.upper())
+        if teacher_id:
+            qs = qs.filter(teacher_id=teacher_id)
+        return list(qs.select_related("teacher", "organization").order_by("-from_date"))
+
 @strawberry.type
-class Mutation:
+class Mutation(StudentPortalMutation, TeacherPortalMutation):
     @strawberry.mutation(
         description="Universal login endpoint for Company, Institute, and School users. Returns JWT token, menus, and permissions."
     )
@@ -1645,6 +1980,7 @@ class Mutation:
         username_or_email: str,
         password: str,
         organization_code: Optional[str] = None,
+        portal: Optional[str] = None,
     ) -> AuthPayload:
         clean_username = username_or_email.strip()
         clean_org_code = organization_code.strip() if organization_code else None
@@ -1676,6 +2012,16 @@ class Mutation:
                     message=f"This user account does not belong to organization '{clean_org_code}'.",
                 )
 
+        # Enforce strict portal separation for student accounts
+        is_student_user = bool(
+            user.role and "student" in (user.role.name or "").lower() and not user.is_org_admin and not user.is_superuser
+        )
+        if (portal or "").upper().strip() == "TEACHER" and is_student_user:
+            return AuthPayload(
+                success=False,
+                message="Student accounts cannot access the Teacher Portal. Please use the Student Portal.",
+            )
+
         # Establish Django session if in browser
         if request:
             if hasattr(request, "session"):
@@ -1688,8 +2034,9 @@ class Mutation:
         token = generate_jwt_token(user)
 
         # Resolve accessible menus (top-level) and granular permissions
-        accessible_menus = list(
-            user.get_accessible_menus().filter(parent__isnull=True).order_by("module_group", "order_index")
+        accessible_menus = _sort_menus_for_user(
+            list(user.get_accessible_menus(portal=portal).filter(parent__isnull=True)),
+            user,
         )
         permissions = resolve_user_permissions(user)
 
@@ -1701,6 +2048,53 @@ class Mutation:
             organization=user.organization,
             menus=accessible_menus,
             permissions=permissions,
+        )
+
+    @strawberry.mutation(
+        description="Company/Org Admin or Superuser enables/disables or renames a Student/Teacher portal menu per company"
+    )
+    def save_company_portal_menu_config(
+        self,
+        info: Info,
+        menu_id: strawberry.ID,
+        is_enabled: bool,
+        custom_title: Optional[str] = None,
+        custom_order: Optional[int] = None,
+        organization_id: Optional[strawberry.ID] = None,
+    ) -> CompanyPortalMenuConfigType:
+        user = get_user_from_info(info)
+        if not user or not (user.is_superuser or user.is_org_admin):
+            raise Exception("Only Company/School Admin or Superuser can customize company portal menus.")
+        org = None
+        if user.is_superuser and organization_id:
+            org = Organization.objects.filter(id=organization_id).first()
+        if not org:
+            org = user.organization or Organization.objects.first()
+        if not org:
+            raise Exception("Organization not found.")
+
+        menu = SystemMenu.objects.select_related("parent").get(id=menu_id)
+        cfg, _ = OrganizationMenuConfig.objects.update_or_create(
+            organization=org,
+            menu=menu,
+            defaults={
+                "is_enabled": is_enabled,
+                "custom_title": (custom_title or "").strip(),
+                "custom_order": custom_order,
+            },
+        )
+        return CompanyPortalMenuConfigType(
+            menu_id=strawberry.ID(str(menu.id)),
+            permission_code=menu.permission_code,
+            default_title=menu.title,
+            custom_title=cfg.custom_title,
+            effective_title=cfg.custom_title or menu.title,
+            route=menu.route or "",
+            icon=menu.icon or "ri-circle-line",
+            parent_id=strawberry.ID(str(menu.parent_id)) if menu.parent_id else None,
+            parent_title=menu.parent.title if menu.parent else "",
+            is_enabled=cfg.is_enabled,
+            order_index=cfg.custom_order if cfg.custom_order is not None else menu.order_index,
         )
 
     @strawberry.mutation(
@@ -2282,6 +2676,7 @@ class Mutation:
             status=input.status or "ACTIVE",
             custom_fields_data=custom_dict,
         )
+        _ensure_teacher_portal_user(teacher, input.portal_password)
         return teacher
 
     @strawberry.mutation(description="Update an existing teacher")
@@ -2341,6 +2736,23 @@ class Mutation:
             teacher.status = input.status
         teacher.custom_fields_data = custom_dict
         teacher.save()
+        _ensure_teacher_portal_user(
+            teacher,
+            input.portal_password,
+            update_password=bool(input.portal_password and input.portal_password.strip()),
+        )
+        return teacher
+
+    @strawberry.mutation(description="Creates or resets a Teacher Portal login account for a faculty member")
+    def provision_teacher_portal_account(
+        self,
+        info: Info,
+        teacher_id: strawberry.ID,
+        password: Optional[str] = None,
+    ) -> TeacherType:
+        teacher = Teacher.objects.select_related("organization", "user").get(id=teacher_id)
+        pwd = (password or "").strip() or "teacher123"
+        _ensure_teacher_portal_user(teacher, portal_password=pwd, update_password=True)
         return teacher
 
     @strawberry.mutation(description="Delete a teacher")
@@ -2418,6 +2830,7 @@ class Mutation:
             status=input.status or "ACTIVE",
             custom_fields_data=custom_dict,
         )
+        _ensure_student_portal_user(student, input.portal_password)
         return student
 
     @strawberry.mutation(description="Update an existing student")
@@ -2478,6 +2891,23 @@ class Mutation:
             student.status = input.status
         student.custom_fields_data = custom_dict
         student.save()
+        _ensure_student_portal_user(
+            student,
+            input.portal_password,
+            update_password=bool(input.portal_password and input.portal_password.strip()),
+        )
+        return student
+
+    @strawberry.mutation(description="Creates or resets a Student Portal login account for a scholar")
+    def provision_student_portal_account(
+        self,
+        info: Info,
+        student_id: strawberry.ID,
+        password: Optional[str] = None,
+    ) -> StudentType:
+        student = Student.objects.select_related("organization", "user").get(id=student_id)
+        pwd = (password or "").strip() or "student123"
+        _ensure_student_portal_user(student, portal_password=pwd, update_password=True)
         return student
 
     @strawberry.mutation(description="Delete a student")
@@ -4044,6 +4474,100 @@ class Mutation:
             log=log,
         )
 
+
+
+
+    @strawberry.mutation(description="Save or update staff attendance for an employee")
+    def save_staff_attendance(self, info: Info, input: StaffAttendanceInput) -> StaffAttendanceType:
+        user = get_user_from_info(info)
+        org_id = input.organization_id or (user.organization.id if user and user.organization else 1)
+        from datetime import datetime
+        d = datetime.strptime(input.date[:10], "%Y-%m-%d").date()
+        t_in = datetime.strptime(input.in_time[:5], "%H:%M").time() if input.in_time else None
+        t_out = datetime.strptime(input.out_time[:5], "%H:%M").time() if input.out_time else None
+
+        rec, _ = StaffAttendance.objects.update_or_create(
+            organization_id=org_id,
+            teacher_id=input.teacher_id,
+            date=d,
+            defaults={
+                "status": input.status.upper(),
+                "in_time": t_in,
+                "out_time": t_out,
+                "shift_id": input.shift_id,
+                "remarks": input.remarks or "",
+            }
+        )
+        return rec
+
+    @strawberry.mutation(description="Bulk save staff attendance")
+    def bulk_save_staff_attendance(self, info: Info, records: list[StaffAttendanceInput]) -> list[StaffAttendanceType]:
+        results = []
+        for inp in records:
+            results.append(self.save_staff_attendance(info, inp))
+        return results
+
+    @strawberry.mutation(description="Save or update student attendance")
+    def save_student_attendance(self, info: Info, input: StudentAttendanceInput) -> StudentAttendanceType:
+        user = get_user_from_info(info)
+        org_id = input.organization_id or (user.organization.id if user and user.organization else 1)
+        from datetime import datetime
+        d = datetime.strptime(input.date[:10], "%Y-%m-%d").date()
+
+        rec, _ = StudentAttendance.objects.update_or_create(
+            organization_id=org_id,
+            student_id=input.student_id,
+            date=d,
+            defaults={
+                "class_level_id": input.class_level_id,
+                "section_id": input.section_id,
+                "status": input.status.upper(),
+                "remarks": input.remarks or "",
+            }
+        )
+        return rec
+
+    @strawberry.mutation(description="Bulk save student attendance")
+    def bulk_save_student_attendance(self, info: Info, records: list[StudentAttendanceInput]) -> list[StudentAttendanceType]:
+        results = []
+        for inp in records:
+            results.append(self.save_student_attendance(info, inp))
+        return results
+
+    @strawberry.mutation(description="Submit a leave request")
+    def save_leave_request(self, info: Info, input: LeaveRequestInput) -> LeaveRequestType:
+        user = get_user_from_info(info)
+        org_id = input.organization_id or (user.organization.id if user and user.organization else 1)
+        from datetime import datetime
+        f_d = datetime.strptime(input.from_date[:10], "%Y-%m-%d").date()
+        t_d = datetime.strptime(input.to_date[:10], "%Y-%m-%d").date()
+
+        rec = LeaveRequest.objects.create(
+            organization_id=org_id,
+            teacher_id=input.teacher_id,
+            leave_type=input.leave_type.upper(),
+            from_date=f_d,
+            to_date=t_d,
+            days_count=input.days_count or 1.0,
+            reason=input.reason or "",
+            status="PENDING",
+        )
+        return rec
+
+    @strawberry.mutation(description="Approve or reject a leave request")
+    def update_leave_status(
+        self,
+        info: Info,
+        id: strawberry.ID,
+        status: str,
+        rejection_reason: Optional[str] = "",
+    ) -> LeaveRequestType:
+        rec = LeaveRequest.objects.get(id=id)
+        rec.status = status.upper()
+        if rejection_reason:
+            rec.rejection_reason = rejection_reason
+        rec.save()
+        return rec
 
 
 schema = strawberry.Schema(query=Query, mutation=Mutation)

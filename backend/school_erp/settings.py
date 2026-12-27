@@ -73,6 +73,8 @@ INSTALLED_APPS = [
     'master.apps.MasterConfig',
     'accounts.apps.AccountsConfig',
     'school_setup.apps.SchoolSetupConfig',
+    'student_portal.apps.StudentPortalConfig',
+    'teacher_portal.apps.TeacherPortalConfig',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -194,14 +196,24 @@ UNFOLD = {
                         "link": reverse_lazy("admin:master_menugroup_changelist"),
                     },
                     {
+                        "title": _("Menu Group Items"),
+                        "icon": "playlist_add_check",
+                        "link": reverse_lazy("admin:master_menugroupmenu_changelist"),
+                    },
+                    {
                         "title": _("System Menus & Permissions"),
                         "icon": "menu_open",
                         "link": reverse_lazy("admin:master_systemmenu_changelist"),
                     },
+                    {
+                        "title": _("Company Portal Menus"),
+                        "icon": "tune",
+                        "link": reverse_lazy("admin:master_organizationmenuconfig_changelist"),
+                    },
                 ],
             },
             {
-                "title": _("School Setup & Academic Master"),
+                "title": _("School Setup — Structure"),
                 "separator": True,
                 "collapsible": True,
                 "items": [
@@ -225,22 +237,126 @@ UNFOLD = {
                         "icon": "view_week",
                         "link": reverse_lazy("admin:school_setup_section_changelist"),
                     },
+                    {
+                        "title": _("Academic Streams"),
+                        "icon": "alt_route",
+                        "link": reverse_lazy("admin:school_setup_academicstream_changelist"),
+                    },
+                    {
+                        "title": _("Class-Section Mappings"),
+                        "icon": "hub",
+                        "link": reverse_lazy("admin:school_setup_classsectionmapping_changelist"),
+                    },
+                    {
+                        "title": _("Number Series"),
+                        "icon": "tag",
+                        "link": reverse_lazy("admin:school_setup_numberseries_changelist"),
+                    },
                 ],
             },
             {
-                "title": _("Students & Faculty Directory"),
+                "title": _("School Setup — Calendar & Timings"),
                 "separator": True,
                 "collapsible": True,
                 "items": [
+                    {
+                        "title": _("Working Days"),
+                        "icon": "date_range",
+                        "link": reverse_lazy("admin:school_setup_workingdaysconfig_changelist"),
+                    },
+                    {
+                        "title": _("Holidays"),
+                        "icon": "celebration",
+                        "link": reverse_lazy("admin:school_setup_holiday_changelist"),
+                    },
+                    {
+                        "title": _("Academic Calendar Events"),
+                        "icon": "calendar_month",
+                        "link": reverse_lazy("admin:school_setup_calendarevent_changelist"),
+                    },
+                    {
+                        "title": _("Shifts"),
+                        "icon": "schedule",
+                        "link": reverse_lazy("admin:school_setup_shift_changelist"),
+                    },
+                    {
+                        "title": _("Rooms"),
+                        "icon": "meeting_room",
+                        "link": reverse_lazy("admin:school_setup_room_changelist"),
+                    },
+                    {
+                        "title": _("Houses"),
+                        "icon": "home_work",
+                        "link": reverse_lazy("admin:school_setup_house_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": _("School Setup — Curriculum & Rollover"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("Subject Categories"),
+                        "icon": "category",
+                        "link": reverse_lazy("admin:school_setup_subjectcategory_changelist"),
+                    },
+                    {
+                        "title": _("Subjects"),
+                        "icon": "menu_book",
+                        "link": reverse_lazy("admin:school_setup_subject_changelist"),
+                    },
+                    {
+                        "title": _("Subject Mapping"),
+                        "icon": "account_tree",
+                        "link": reverse_lazy("admin:school_setup_subjectmapping_changelist"),
+                    },
+                    {
+                        "title": _("Curriculum Templates"),
+                        "icon": "library_books",
+                        "link": reverse_lazy("admin:school_setup_curriculumtemplate_changelist"),
+                    },
+                    {
+                        "title": _("Curriculum Template Subjects"),
+                        "icon": "auto_stories",
+                        "link": reverse_lazy("admin:school_setup_curriculumtemplatesubject_changelist"),
+                    },
+                    {
+                        "title": _("Promotion Logs"),
+                        "icon": "upgrade",
+                        "link": reverse_lazy("admin:school_setup_promotionlog_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": _("Administration & Attendance"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("Teachers / Employees"),
+                        "icon": "badge",
+                        "link": reverse_lazy("admin:master_teacher_changelist"),
+                    },
                     {
                         "title": _("Students"),
                         "icon": "school",
                         "link": reverse_lazy("admin:master_student_changelist"),
                     },
                     {
-                        "title": _("Teachers / Faculty"),
-                        "icon": "badge",
-                        "link": reverse_lazy("admin:master_teacher_changelist"),
+                        "title": _("Staff Attendance"),
+                        "icon": "fact_check",
+                        "link": reverse_lazy("admin:school_setup_staffattendance_changelist"),
+                    },
+                    {
+                        "title": _("Student Attendance"),
+                        "icon": "how_to_reg",
+                        "link": reverse_lazy("admin:school_setup_studentattendance_changelist"),
+                    },
+                    {
+                        "title": _("Leave Requests"),
+                        "icon": "event_busy",
+                        "link": reverse_lazy("admin:school_setup_leaverequest_changelist"),
                     },
                 ],
             },
@@ -289,6 +405,11 @@ UNFOLD = {
                         "link": reverse_lazy("admin:accounts_role_changelist"),
                     },
                     {
+                        "title": _("Role Menu Permissions"),
+                        "icon": "checklist",
+                        "link": reverse_lazy("admin:accounts_rolemenupermission_changelist"),
+                    },
+                    {
                         "title": _("User Directory"),
                         "icon": "group",
                         "link": reverse_lazy("admin:accounts_user_changelist"),
@@ -297,6 +418,85 @@ UNFOLD = {
                         "title": _("User Groups"),
                         "icon": "badge",
                         "link": reverse_lazy("admin:auth_group_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": _("Student Portal Management"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("Student Timetable Slots"),
+                        "icon": "calendar_view_week",
+                        "link": reverse_lazy("admin:student_portal_studenttimetableslot_changelist"),
+                    },
+                    {
+                        "title": _("Homework Assignments"),
+                        "icon": "assignment",
+                        "link": reverse_lazy("admin:student_portal_homeworkassignment_changelist"),
+                    },
+                    {
+                        "title": _("Homework Submissions"),
+                        "icon": "assignment_turned_in",
+                        "link": reverse_lazy("admin:student_portal_homeworksubmission_changelist"),
+                    },
+                    {
+                        "title": _("Student Leave Requests"),
+                        "icon": "event_note",
+                        "link": reverse_lazy("admin:student_portal_studentleaverequest_changelist"),
+                    },
+                    {
+                        "title": _("Exam Results & Grades"),
+                        "icon": "grading",
+                        "link": reverse_lazy("admin:student_portal_examresult_changelist"),
+                    },
+                    {
+                        "title": _("Student Fee Invoices"),
+                        "icon": "receipt_long",
+                        "link": reverse_lazy("admin:student_portal_studentfeeinvoice_changelist"),
+                    },
+                    {
+                        "title": _("Campus Notices"),
+                        "icon": "campaign",
+                        "link": reverse_lazy("admin:student_portal_campusnotice_changelist"),
+                    },
+                    {
+                        "title": _("Student Campus Services"),
+                        "icon": "directions_bus",
+                        "link": reverse_lazy("admin:student_portal_studentserviceprofile_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": _("Teacher Portal & Documents"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("ID Cards, Admit Cards & Docs"),
+                        "icon": "badge",
+                        "link": reverse_lazy("admin:teacher_portal_documentrequest_changelist"),
+                    },
+                    {
+                        "title": _("Study Materials"),
+                        "icon": "menu_book",
+                        "link": reverse_lazy("admin:teacher_portal_studymaterial_changelist"),
+                    },
+                    {
+                        "title": _("Lesson Plans"),
+                        "icon": "checklist_rtl",
+                        "link": reverse_lazy("admin:teacher_portal_lessonplan_changelist"),
+                    },
+                    {
+                        "title": _("Portal Messages & Doubts"),
+                        "icon": "forum",
+                        "link": reverse_lazy("admin:teacher_portal_portalmessage_changelist"),
+                    },
+                    {
+                        "title": _("Teacher Payslips"),
+                        "icon": "payments",
+                        "link": reverse_lazy("admin:teacher_portal_teacherpayslip_changelist"),
                     },
                 ],
             },
@@ -321,7 +521,7 @@ _db_engine = os.getenv('DB_ENGINE', 'django.db.backends.mysql')
 _db_host = os.getenv('DB_HOST', '127.0.0.1')
 _db_port = int(os.getenv('DB_PORT', '3306'))
 
-def _is_mysql_accessible(host: str, port: int, user: str, password: str, db: str, timeout: float = 1.5) -> bool:
+def _is_mysql_accessible(host: str, port: int, user: str, password: str, db: str, timeout: float = 3.0) -> bool:
     try:
         import MySQLdb
         conn = MySQLdb.connect(
@@ -342,7 +542,7 @@ _mysql_user = os.getenv('DB_USER', 'root')
 _mysql_pwd = os.getenv('DB_PASSWORD', '')
 _mysql_name = os.getenv('DB_NAME', 'school_erp_db')
 
-if 'mysql' in _db_engine and not _is_mysql_accessible(_db_host, _db_port, _mysql_user, _mysql_pwd, _mysql_name, timeout=1.5):
+if 'mysql' in _db_engine and not _is_mysql_accessible(_db_host, _db_port, _mysql_user, _mysql_pwd, _mysql_name, timeout=3.0):
     _logger.warning(
         f"MySQL server at {_db_host}:{_db_port} is not accessible with credentials. "
         "Falling back to local db.sqlite3 to keep development uninterrupted."

@@ -350,8 +350,23 @@ export const CREATE_TEACHER_MUTATION = gql`
       emergencyContact
       address
       status
+      portalUsername
+      hasPortalAccount
       customFieldsJson
       createdAt
+    }
+  }
+`;
+
+export const PROVISION_TEACHER_PORTAL_ACCOUNT_MUTATION = gql`
+  mutation ProvisionTeacherPortalAccount($teacherId: ID!, $password: String) {
+    provisionTeacherPortalAccount(teacherId: $teacherId, password: $password) {
+      id
+      employeeId
+      fullName
+      email
+      portalUsername
+      hasPortalAccount
     }
   }
 `;
@@ -409,8 +424,23 @@ export const CREATE_STUDENT_MUTATION = gql`
       guardianRelation
       address
       status
+      portalUsername
+      hasPortalAccount
       customFieldsJson
       createdAt
+    }
+  }
+`;
+
+export const PROVISION_STUDENT_PORTAL_ACCOUNT_MUTATION = gql`
+  mutation ProvisionStudentPortalAccount($studentId: ID!, $password: String) {
+    provisionStudentPortalAccount(studentId: $studentId, password: $password) {
+      id
+      admissionNumber
+      fullName
+      email
+      portalUsername
+      hasPortalAccount
     }
   }
 `;
@@ -1398,3 +1428,134 @@ export const RUN_ACADEMIC_PROMOTION_MUTATION = gql`
 
 
 
+
+export const SAVE_STAFF_ATTENDANCE_MUTATION = gql`
+  mutation SaveStaffAttendance($input: StaffAttendanceInput!) {
+    saveStaffAttendance(input: $input) {
+      id
+      date
+      status
+      inTime
+      outTime
+      remarks
+    }
+  }
+`;
+
+export const BULK_SAVE_STAFF_ATTENDANCE_MUTATION = gql`
+  mutation BulkSaveStaffAttendance($records: [StaffAttendanceInput!]!) {
+    bulkSaveStaffAttendance(records: $records) {
+      id
+      date
+      status
+    }
+  }
+`;
+
+export const SAVE_STUDENT_ATTENDANCE_MUTATION = gql`
+  mutation SaveStudentAttendance($input: StudentAttendanceInput!) {
+    saveStudentAttendance(input: $input) {
+      id
+      date
+      status
+      remarks
+    }
+  }
+`;
+
+export const BULK_SAVE_STUDENT_ATTENDANCE_MUTATION = gql`
+  mutation BulkSaveStudentAttendance($records: [StudentAttendanceInput!]!) {
+    bulkSaveStudentAttendance(records: $records) {
+      id
+      date
+      status
+    }
+  }
+`;
+
+export const SAVE_LEAVE_REQUEST_MUTATION = gql`
+  mutation SaveLeaveRequest($input: LeaveRequestInput!) {
+    saveLeaveRequest(input: $input) {
+      id
+      leaveType
+      fromDate
+      toDate
+      status
+    }
+  }
+`;
+
+export const UPDATE_LEAVE_STATUS_MUTATION = gql`
+  mutation UpdateLeaveStatus($id: ID!, $status: String!, $rejectionReason: String) {
+    updateLeaveStatus(id: $id, status: $status, rejectionReason: $rejectionReason) {
+      id
+      status
+      rejectionReason
+    }
+  }
+`;
+
+export const ISSUE_STUDENT_DOCUMENT_MUTATION = gql`
+  mutation IssueStudentDocument(
+    $studentId: ID!
+    $docType: String!
+    $purpose: String
+    $examSeries: String
+    $remarks: String
+  ) {
+    issueStudentDocument(
+      studentId: $studentId
+      docType: $docType
+      purpose: $purpose
+      examSeries: $examSeries
+      remarks: $remarks
+    ) {
+      id
+      docType
+      purpose
+      examSeries
+      status
+      issueCode
+      remarks
+      issuedBy
+      issuedAt
+      createdAt
+    }
+  }
+`;
+
+export const BULK_ISSUE_STUDENT_DOCUMENTS_MUTATION = gql`
+  mutation BulkIssueStudentDocuments(
+    $docType: String!
+    $organizationId: ID
+    $gradeLevel: String
+    $purpose: String
+    $examSeries: String
+  ) {
+    bulkIssueStudentDocuments(
+      docType: $docType
+      organizationId: $organizationId
+      gradeLevel: $gradeLevel
+      purpose: $purpose
+      examSeries: $examSeries
+    ) {
+      id
+      docType
+      issueCode
+      status
+    }
+  }
+`;
+
+export const UPDATE_DOCUMENT_REQUEST_STATUS_MUTATION = gql`
+  mutation UpdateDocumentRequestStatus($requestId: ID!, $status: String!, $remarks: String) {
+    updateDocumentRequestStatus(requestId: $requestId, status: $status, remarks: $remarks) {
+      id
+      status
+      issueCode
+      remarks
+      issuedBy
+      issuedAt
+    }
+  }
+`;

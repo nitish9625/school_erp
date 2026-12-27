@@ -416,6 +416,8 @@ export const GET_TEACHERS_QUERY = gql`
       emergencyContact
       address
       status
+      portalUsername
+      hasPortalAccount
       customFieldsJson
       createdAt
       organization {
@@ -446,6 +448,8 @@ export const GET_TEACHER_BY_ID_QUERY = gql`
       emergencyContact
       address
       status
+      portalUsername
+      hasPortalAccount
       customFieldsJson
       createdAt
       organization {
@@ -478,6 +482,8 @@ export const GET_STUDENTS_QUERY = gql`
       guardianRelation
       address
       status
+      portalUsername
+      hasPortalAccount
       customFieldsJson
       createdAt
       organization {
@@ -510,6 +516,8 @@ export const GET_STUDENT_BY_ID_QUERY = gql`
       guardianRelation
       address
       status
+      portalUsername
+      hasPortalAccount
       customFieldsJson
       createdAt
       organization {
@@ -1368,6 +1376,142 @@ export const GET_PROMOTION_LOGS_QUERY = gql`
   }
 `;
 
+export const GET_STAFF_ATTENDANCE_QUERY = gql`
+  query GetStaffAttendance($date: String!, $organizationId: ID, $shiftId: ID) {
+    staffAttendances(date: $date, organizationId: $organizationId, shiftId: $shiftId) {
+      id
+      date
+      status
+      inTime
+      outTime
+      remarks
+      teacher {
+        id
+        employeeId
+        firstName
+        lastName
+        fullName
+        designation
+        department
+      }
+      shift {
+        id
+        name
+      }
+    }
+  }
+`;
 
+export const GET_STUDENT_ATTENDANCE_QUERY = gql`
+  query GetStudentAttendance($date: String!, $classLevelId: ID!, $sectionId: ID!, $organizationId: ID) {
+    studentAttendances(date: $date, classLevelId: $classLevelId, sectionId: $sectionId, organizationId: $organizationId) {
+      id
+      date
+      status
+      remarks
+      student {
+        id
+        admissionNumber
+        rollNumber
+        firstName
+        lastName
+      }
+    }
+  }
+`;
 
+export const GET_LEAVE_REQUESTS_QUERY = gql`
+  query GetLeaveRequests($organizationId: ID, $status: String, $teacherId: ID) {
+    leaveRequests(organizationId: $organizationId, status: $status, teacherId: $teacherId) {
+      id
+      leaveType
+      fromDate
+      toDate
+      daysCount
+      reason
+      status
+      rejectionReason
+      teacher {
+        id
+        employeeId
+        firstName
+        lastName
+        fullName
+        designation
+        department
+      }
+      createdAt
+    }
+  }
+`;
 
+export const GET_ALL_DOCUMENT_REQUESTS_QUERY = gql`
+  query GetAllDocumentRequests($organizationId: ID, $docType: String, $status: String) {
+    allDocumentRequests(organizationId: $organizationId, docType: $docType, status: $status) {
+      id
+      docType
+      purpose
+      examSeries
+      status
+      issueCode
+      remarks
+      issuedBy
+      issuedAt
+      createdAt
+      student {
+        id
+        admissionNumber
+        rollNumber
+        firstName
+        lastName
+        fullName
+        gradeLevel
+        section
+        gender
+        dateOfBirth
+        dateOfAdmission
+        bloodGroup
+        guardianName
+        guardianPhone
+        address
+        status
+      }
+    }
+  }
+`;
+
+export const GET_STUDENT_EXAMS_FOR_ADMIN_QUERY = gql`
+  query GetStudentExamsForAdmin($studentId: ID) {
+    studentExamResults(studentId: $studentId) {
+      id
+      examName
+      subjectCode
+      subjectName
+      examDate
+      maxMarks
+      marksObtained
+      grade
+      remarks
+      roomNumber
+      isPublished
+    }
+  }
+`;
+
+export const GET_STUDENT_FEES_FOR_ADMIN_QUERY = gql`
+  query GetStudentFeesForAdmin($studentId: ID) {
+    studentFeeInvoices(studentId: $studentId) {
+      id
+      invoiceNumber
+      title
+      feeCategory
+      amount
+      paidAmount
+      dueDate
+      status
+      paymentMode
+      receiptNumber
+      paidAt
+    }
+  }
+`;

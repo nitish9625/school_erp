@@ -4,8 +4,13 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build --configuration production && node ./scripts/sync-to-backend.js",
-    "build:prod": "ng build --configuration production && node ./scripts/sync-to-backend.js",
+    "start:student": "ng serve student-portal --port 4201",
+    "start:teacher": "ng serve teacher-portal --port 4202",
+    "build:erp": "ng build school-erp-client --configuration production",
+    "build:student": "ng build student-portal --configuration production --base-href /student/",
+    "build:teacher": "ng build teacher-portal --configuration production --base-href /teacher/",
+    "build": "npm run build:erp && npm run build:student && npm run build:teacher && node ./scripts/sync-to-backend.js",
+    "build:prod": "npm run build",
     "sync:backend": "node ./scripts/sync-to-backend.js",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"

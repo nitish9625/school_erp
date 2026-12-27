@@ -21,7 +21,7 @@
 
           <!-- Direct Link to Django Unfold Admin -->
           <a 
-            href="/admin/"
+            [href]="djangoAdminBaseUrl() + '/admin/'"
             target="_blank"
             class="app-btn-primary"
           >
@@ -30,6 +30,9 @@
           </a>
         </div>
       </div>
+
+      <!-- Superadmin Operational Suites & All Menus -->
+      <ng-container *ngTemplateOutlet="allMenusCommandCenter"></ng-container>
 
       <!-- Superadmin Tenant Organizations Directory -->
       <div class="app-card p-6 space-y-4">
@@ -155,15 +158,20 @@
             <i class="ri-function-line"></i>
           </div>
           <div class="flex-1">
-            <span class="app-stat-label">Active Modules</span>
+            <span class="app-stat-label">System Modules</span>
             <div class="flex items-baseline justify-between mt-0.5">
-              <span class="app-stat-value">{{ menuService.filteredMenu().length }} <span class="app-stat-unit">Modules</span></span>
-              <span class="app-badge app-badge-accent">Assigned</span>
+              <span class="app-stat-value">12 <span class="app-stat-unit">Suites</span></span>
+              <span class="app-badge app-badge-accent">{{ totalSubmoduleCount() }} Tools</span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">Active menus in navigation</p>
+            <p class="text-[11px] text-slate-500 mt-1">All active institutional menus</p>
           </div>
         </div>
       </div>
+
+      <!-- ========================================================================= -->
+      <!-- ADMIN DASHBOARD: ALL MENUS & INSTITUTIONAL COMMAND CENTER                 -->
+      <!-- ========================================================================= -->
+      <ng-container *ngTemplateOutlet="allMenusCommandCenter"></ng-container>
 
       <!-- Member Management Tabs (Employees vs Students) -->
       <div class="app-card p-6 space-y-4">
@@ -400,4 +408,232 @@
       </div>
     </div>
   }
+
+  <!-- SHARED TEMPLATE: ALL MENUS & INSTITUTIONAL COMMAND CENTER -->
+  <ng-template #allMenusCommandCenter>
+    <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-xs space-y-6">
+      <!-- Command Center Header -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300">
+            <i class="ri-apps-2-line text-sm"></i>
+            <span>INSTITUTIONAL COMMAND CENTER</span>
+          </div>
+          <h2 class="text-xl md:text-2xl font-bold font-outfit text-slate-900 dark:text-white tracking-tight">
+            All Menus & Operational Suites
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 max-w-2xl">
+            Complete directory of all 12 operational suites, administrative setups, dynamic templates, and institutional modules.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            <strong class="text-blue-600 dark:text-blue-400">12</strong> Suites · <strong class="text-blue-600 dark:text-blue-400">{{ totalSubmoduleCount() }}</strong> Sub-Modules
+          </span>
+          @if (isSuperAdmin()) {
+            <a
+              [href]="djangoAdminBaseUrl() + '/admin/master/systemmenu/'"
+              target="_blank"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition"
+            >
+              <i class="ri-menu-add-line"></i>
+              <span>Manage Menus in Admin ↗</span>
+            </a>
+          }
+        </div>
+      </div>
+
+      <!-- Filter & Search Controls Bar -->
+      <div class="space-y-3.5">
+        <!-- Real-time Module Search Input -->
+        <div class="relative w-full max-w-xl">
+          <i class="ri-search-2-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input
+            type="text"
+            [ngModel]="moduleSearchQuery()"
+            (ngModelChange)="moduleSearchQuery.set($event)"
+            placeholder="Search any module, tool, or menu item (e.g. 'Attendance', 'Shifts', 'Rooms', 'ID Cards', 'Syllabus', 'Fees')..."
+            class="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl bg-slate-50/70 dark:bg-slate-850/60 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+          />
+          @if (moduleSearchQuery()) {
+            <button
+              type="button"
+              (click)="clearSearch()"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm cursor-pointer"
+              title="Clear search"
+            >
+              <i class="ri-close-line"></i>
+            </button>
+          }
+        </div>
+
+        <!-- Category Quick Filter Chips -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+          <button
+            type="button"
+            (click)="setCategory('ALL')"
+            [class]="selectedCategory() === 'ALL' ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs' : 'px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition-colors'"
+          >
+            All Modules ({{ masterSuites.length }})
+          </button>
+          <button
+            type="button"
+            (click)="setCategory('ACADEMICS')"
+            [class]="selectedCategory() === 'ACADEMICS' ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs' : 'px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition-colors'"
+          >
+            Academics & Students
+          </button>
+          <button
+            type="button"
+            (click)="setCategory('ADMIN')"
+            [class]="selectedCategory() === 'ADMIN' ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs' : 'px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition-colors'"
+          >
+            Administration & HR
+          </button>
+          <button
+            type="button"
+            (click)="setCategory('SETUP')"
+            [class]="selectedCategory() === 'SETUP' ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs' : 'px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition-colors'"
+          >
+            School Setup & Masters
+          </button>
+          <button
+            type="button"
+            (click)="setCategory('SERVICES')"
+            [class]="selectedCategory() === 'SERVICES' ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs' : 'px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition-colors'"
+          >
+            Finance & Services
+          </button>
+          <button
+            type="button"
+            (click)="setCategory('DESIGNERS')"
+            [class]="selectedCategory() === 'DESIGNERS' ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs' : 'px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition-colors'"
+          >
+            Designers & Settings
+          </button>
+          <button
+            type="button"
+            (click)="setCategory('CORE')"
+            [class]="selectedCategory() === 'CORE' ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs' : 'px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 transition-colors'"
+          >
+            Core & Gate
+          </button>
+        </div>
+      </div>
+
+      <!-- 12-Suite Command Center Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        @for (suite of filteredSuites(); track suite.id) {
+          <div class="bg-slate-50/50 dark:bg-slate-850/40 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 hover:border-blue-500/40 hover:shadow-md transition-all flex flex-col justify-between group/card">
+            <div class="space-y-3.5">
+              <!-- Suite Header -->
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl {{ suite.accentBg }} {{ suite.accentText }} flex items-center justify-center text-lg flex-shrink-0 group-hover/card:scale-105 transition-transform">
+                    <i [class]="suite.icon"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold font-outfit text-slate-900 dark:text-white flex items-center gap-2">
+                      <span>{{ suite.label }}</span>
+                      @if (suite.badge) {
+                        <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                          {{ suite.badge }}
+                        </span>
+                      }
+                    </h3>
+                    <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                      {{ suite.categoryLabel }}
+                    </span>
+                  </div>
+                </div>
+
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  {{ suite.subItems?.length || 1 }} {{ (suite.subItems?.length || 1) === 1 ? 'Module' : 'Tools' }}
+                </span>
+              </div>
+
+              <!-- Suite Tagline -->
+              <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                {{ suite.tagline }}
+              </p>
+
+              <!-- Sub-items List (Interactive Micro-Pills) -->
+              @if (suite.subItems && suite.subItems.length > 0) {
+                <div class="bg-white dark:bg-slate-900/90 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-800 space-y-1">
+                  @for (sub of (isSuiteExpanded(suite.id) ? suite.subItems : suite.subItems.slice(0, 7)); track sub.id) {
+                    <a
+                      [routerLink]="sub.link"
+                      class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/40 transition-colors group/sub"
+                    >
+                      <div class="flex items-center gap-2 min-w-0">
+                        <i [class]="sub.icon" class="text-xs text-slate-400 group-hover/sub:text-blue-600 dark:group-hover/sub:text-blue-400 transition-colors"></i>
+                        <span class="truncate">{{ sub.label }}</span>
+                        @if (sub.badge) {
+                          <span class="text-[9px] font-semibold px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                            {{ sub.badge }}
+                          </span>
+                        }
+                      </div>
+                      <i class="ri-arrow-right-s-line text-xs text-slate-300 dark:text-slate-600 group-hover/sub:text-blue-600 dark:group-hover/sub:text-blue-400 group-hover/sub:translate-x-0.5 transition-all"></i>
+                    </a>
+                  }
+
+                  <!-- Expand / Collapse trigger for suites with many items (e.g. School Setup) -->
+                  @if (suite.subItems.length > 7 && !moduleSearchQuery()) {
+                    <button
+                      type="button"
+                      (click)="toggleSuiteExpanded(suite.id)"
+                      class="w-full text-center py-1.5 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1 mt-1"
+                    >
+                      @if (isSuiteExpanded(suite.id)) {
+                        <span>Show less</span>
+                        <i class="ri-arrow-up-s-line text-xs"></i>
+                      } @else {
+                        <span>+ {{ suite.subItems.length - 7 }} more modules</span>
+                        <i class="ri-arrow-down-s-line text-xs"></i>
+                      }
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Card Action Footer -->
+            <div class="pt-4 mt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between">
+              <span class="text-[11px] text-slate-400 font-mono">
+                {{ suite.link }}
+              </span>
+              <a
+                [routerLink]="suite.link"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors group/link"
+              >
+                <span>Launch Suite</span>
+                <i class="ri-arrow-right-line text-xs group-hover/link:translate-x-1 transition-transform"></i>
+              </a>
+            </div>
+          </div>
+        } @empty {
+          <div class="col-span-full py-16 text-center space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-2xl">
+              <i class="ri-search-eye-line"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">
+              No matching modules found
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+              No suites or tools matched "{{ moduleSearchQuery() }}". Try a different keyword or reset filters.
+            </p>
+            <button
+              type="button"
+              (click)="clearSearch(); setCategory('ALL')"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
+            >
+              Reset All Filters
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </ng-template>
 </div>

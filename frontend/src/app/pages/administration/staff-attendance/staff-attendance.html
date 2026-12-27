@@ -1,0 +1,255 @@
+<div class="min-h-screen bg-slate-50/50 dark:bg-slate-950 p-6 space-y-6">
+
+  <!-- Toast Alert -->
+  @if (toastMessage()) {
+    <div class="fixed top-5 right-5 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium animate-in fade-in slide-in-from-top-2">
+      <i class="ri-checkbox-circle-fill text-base"></i>
+      <span>{{ toastMessage() }}</span>
+    </div>
+  }
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
+        <span>Administration</span>
+        <span>/</span>
+        <span class="font-medium text-slate-800 dark:text-slate-200">Staff Attendance</span>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        Staff Attendance Register
+      </h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        Mark and manage daily faculty & employee attendance, shifts, in/out timings, and duty logs.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        (click)="saveAttendance()"
+        [disabled]="isSaving()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50"
+      >
+        <i class="ri-save-line text-sm"></i>
+        <span>{{ isSaving() ? 'Saving...' : 'Save Attendance' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Counters -->
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+    <div class="p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+      <span class="text-[11px] font-semibold text-slate-500 uppercase">TOTAL STAFF</span>
+      <div class="text-xl font-bold text-slate-900 dark:text-white mt-0.5">{{ totalCount() }}</div>
+    </div>
+    <div class="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-900 shadow-sm">
+      <span class="text-[11px] font-semibold text-emerald-600 uppercase">PRESENT</span>
+      <div class="text-xl font-bold text-emerald-600 mt-0.5">{{ presentCount() }}</div>
+    </div>
+    <div class="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 shadow-sm">
+      <span class="text-[11px] font-semibold text-rose-600 uppercase">ABSENT</span>
+      <div class="text-xl font-bold text-rose-600 mt-0.5">{{ absentCount() }}</div>
+    </div>
+    <div class="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-white dark:bg-slate-900 shadow-sm">
+      <span class="text-[11px] font-semibold text-amber-600 uppercase">HALF DAY</span>
+      <div class="text-xl font-bold text-amber-600 mt-0.5">{{ halfDayCount() }}</div>
+    </div>
+    <div class="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900/60 bg-white dark:bg-slate-900 shadow-sm">
+      <span class="text-[11px] font-semibold text-blue-600 uppercase">ON LEAVE</span>
+      <div class="text-xl font-bold text-blue-600 mt-0.5">{{ onLeaveCount() }}</div>
+    </div>
+  </div>
+
+  <!-- Filter Controls -->
+  <div class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- Date Picker -->
+      <div class="flex items-center gap-2">
+        <label class="text-xs font-semibold text-slate-600 dark:text-slate-400">Date:</label>
+        <input
+          type="date"
+          [(ngModel)]="selectedDate"
+          (change)="onDateChange()"
+          class="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none"
+        />
+      </div>
+
+      <!-- Shift Picker -->
+      <div class="flex items-center gap-2">
+        <label class="text-xs font-semibold text-slate-600 dark:text-slate-400">Shift:</label>
+        <select
+          [(ngModel)]="selectedShiftId"
+          (change)="onDateChange()"
+          class="px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-300 focus:outline-none"
+        >
+          <option value="">All Shifts</option>
+          @for (sh of shifts(); track sh.id) {
+            <option [value]="sh.id">{{ sh.name }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Department Filter -->
+      <div class="flex items-center gap-2">
+        <label class="text-xs font-semibold text-slate-600 dark:text-slate-400">Department:</label>
+        <select
+          [(ngModel)]="selectedDepartment"
+          class="px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-300 focus:outline-none"
+        >
+          <option value="">All Departments</option>
+          @for (d of departments(); track d.id) {
+            <option [value]="d.name">{{ d.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- Quick Buttons -->
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="markAllPresent()"
+        class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition"
+      >
+        Mark All Present
+      </button>
+      <button
+        type="button"
+        (click)="markAllAbsent()"
+        class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition"
+      >
+        Mark All Absent
+      </button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+        <thead class="bg-slate-50/80 dark:bg-slate-800/60 uppercase text-[11px] font-semibold text-slate-500 border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th class="px-4 py-3">STAFF MEMBER</th>
+            <th class="px-4 py-3">DEPARTMENT</th>
+            <th class="px-4 py-3">DESIGNATION</th>
+            <th class="px-4 py-3">ATTENDANCE STATUS</th>
+            <th class="px-4 py-3">IN TIME</th>
+            <th class="px-4 py-3">OUT TIME</th>
+            <th class="px-4 py-3">REMARKS</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+          @if (isLoading()) {
+            @for (i of [1,2,3,4]; track i) {
+              <tr class="animate-pulse">
+                <td class="px-4 py-3"><div class="w-32 h-4 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="w-24 h-4 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="w-24 h-4 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="w-48 h-4 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="w-16 h-4 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"><div class="w-16 h-4 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
+                <td class="px-4 py-3"></td>
+              </tr>
+            }
+          } @else if (filteredRows().length > 0) {
+            @for (row of filteredRows(); track row.teacherId) {
+              <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                  <div>{{ row.teacherName }}</div>
+                  <span class="text-[10px] text-slate-400 font-mono font-normal">{{ row.employeeId }}</span>
+                </td>
+                <td class="px-4 py-3 text-slate-600 dark:text-slate-400">
+                  {{ row.department }}
+                </td>
+                <td class="px-4 py-3 text-slate-600 dark:text-slate-400">
+                  {{ row.designation }}
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      (click)="setStatus(row, 'PRESENT')"
+                      class="px-2 py-1 rounded-md text-[10px] font-semibold border transition cursor-pointer"
+                      [class.bg-emerald-600]="row.status === 'PRESENT'"
+                      [class.text-white]="row.status === 'PRESENT'"
+                      [class.border-emerald-600]="row.status === 'PRESENT'"
+                      [class.bg-white]="row.status !== 'PRESENT'"
+                      [class.text-slate-600]="row.status !== 'PRESENT'"
+                    >
+                      Present
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setStatus(row, 'ABSENT')"
+                      class="px-2 py-1 rounded-md text-[10px] font-semibold border transition cursor-pointer"
+                      [class.bg-rose-600]="row.status === 'ABSENT'"
+                      [class.text-white]="row.status === 'ABSENT'"
+                      [class.border-rose-600]="row.status === 'ABSENT'"
+                      [class.bg-white]="row.status !== 'ABSENT'"
+                      [class.text-slate-600]="row.status !== 'ABSENT'"
+                    >
+                      Absent
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setStatus(row, 'HALF_DAY')"
+                      class="px-2 py-1 rounded-md text-[10px] font-semibold border transition cursor-pointer"
+                      [class.bg-amber-500]="row.status === 'HALF_DAY'"
+                      [class.text-white]="row.status === 'HALF_DAY'"
+                      [class.border-amber-500]="row.status === 'HALF_DAY'"
+                      [class.bg-white]="row.status !== 'HALF_DAY'"
+                      [class.text-slate-600]="row.status !== 'HALF_DAY'"
+                    >
+                      Half Day
+                    </button>
+                    <button
+                      type="button"
+                      (click)="setStatus(row, 'ON_LEAVE')"
+                      class="px-2 py-1 rounded-md text-[10px] font-semibold border transition cursor-pointer"
+                      [class.bg-blue-600]="row.status === 'ON_LEAVE'"
+                      [class.text-white]="row.status === 'ON_LEAVE'"
+                      [class.border-blue-600]="row.status === 'ON_LEAVE'"
+                      [class.bg-white]="row.status !== 'ON_LEAVE'"
+                      [class.text-slate-600]="row.status !== 'ON_LEAVE'"
+                    >
+                      Leave
+                    </button>
+                  </div>
+                </td>
+                <td class="px-4 py-3">
+                  <input
+                    type="time"
+                    [(ngModel)]="row.inTime"
+                    class="px-2 py-1 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded focus:outline-none"
+                  />
+                </td>
+                <td class="px-4 py-3">
+                  <input
+                    type="time"
+                    [(ngModel)]="row.outTime"
+                    class="px-2 py-1 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded focus:outline-none"
+                  />
+                </td>
+                <td class="px-4 py-3">
+                  <input
+                    type="text"
+                    [(ngModel)]="row.remarks"
+                    placeholder="e.g. Late by 15m"
+                    class="w-full px-2 py-1 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded focus:outline-none"
+                  />
+                </td>
+              </tr>
+            }
+          } @else {
+            <tr>
+              <td colspan="7" class="text-center py-10 text-slate-400 text-xs">
+                No staff members found for the selected department.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

@@ -6,5 +6,15 @@ export * from './form-setup';
 export * from './teachers';
 export * from './students';
 export * from './school-setup';
-
-
+export * from './administration';
+export * from './attendance';
+export * from './gate-desk';
+export * from './academics';
+export * from './finance';
+export * from './services';
+export * from './preschool';
+export * from './reports';
+export * from './communication';
+export * from './template-designers';
+export * from './settings';
+export * from './audit-center';

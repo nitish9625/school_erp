@@ -167,21 +167,34 @@ class User(AbstractUser):
         }
         return RoleMenuPermission.objects.filter(**filter_kwargs).exists()
 
-    def get_accessible_menus(self):
+    def get_accessible_menus(self, portal: str | None = None):
         """
         Returns menus where user has can_view=True:
-        1. If Superuser: All active menus.
-        2. If Org Admin: All menus accessible to their Organization (not hidden).
-        3. If Staff/Employee: Menus where role has can_view=True within their Organization's menus,
-           plus any parent containers for proper tree structure.
+        - When portal == 'STUDENT' (or Student user): returns active student_portal.* menus.
+        - When portal == 'TEACHER': returns active teacher_portal.* menus (blocked for Student roles).
+        - Otherwise (Staff ERP): excludes student_portal.* and teacher_portal.* menus.
         """
+        target_portal = (portal or "").upper().strip()
+        is_student_user = bool(self.role and "student" in (self.role.name or "").lower() and not self.is_org_admin and not self.is_superuser)
+
+        def _scope_portal(qs):
+            if is_student_user:
+                if target_portal == "TEACHER":
+                    return qs.none()
+                return qs.filter(permission_code__startswith="student_portal.")
+            if target_portal == "STUDENT":
+                return qs.filter(permission_code__startswith="student_portal.")
+            if target_portal == "TEACHER":
+                return qs.filter(permission_code__startswith="teacher_portal.")
+            return qs.exclude(permission_code__startswith="student_portal.").exclude(permission_code__startswith="teacher_portal.")
+
         if self.is_superuser:
-            return SystemMenu.objects.filter(is_active=True, is_hidden=False)
+            return _scope_portal(SystemMenu.objects.filter(is_active=True, is_hidden=False))
 
         if not self.organization:
             return SystemMenu.objects.none()
 
-        base_qs = self.organization.get_accessible_menus().filter(is_hidden=False)
+        base_qs = _scope_portal(self.organization.get_accessible_menus().filter(is_hidden=False))
 
         if self.is_org_admin:
             return base_qs
@@ -190,7 +203,6 @@ class User(AbstractUser):
             viewable_menu_ids = list(
                 self.role.menu_permissions.filter(can_view=True).values_list("menu_id", flat=True)
             )
-            # Also include menus matching role.permissions codenames
             perm_codenames = list(self.role.permissions.values_list("codename", flat=True))
             if perm_codenames:
                 perm_menu_ids = list(
@@ -198,7 +210,6 @@ class User(AbstractUser):
                 )
                 viewable_menu_ids = list(set(viewable_menu_ids) | set(perm_menu_ids))
 
-            # Include parent menus of any viewable children so hierarchical menus render correctly!
             parent_ids = list(
                 SystemMenu.objects.filter(id__in=viewable_menu_ids, parent__isnull=False).values_list("parent_id", flat=True)
             )

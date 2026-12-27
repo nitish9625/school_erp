@@ -1,0 +1,140 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+        <span>Student Enrollment</span>
+        <i class="ri-arrow-right-s-line text-xs"></i>
+        <span class="text-slate-800 dark:text-slate-200 font-semibold">Admissions Desk</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Admissions & New Inquiries</h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        Manage student admission inquiries, document verification, registration fees, and enrolled student conversion.
+      </p>
+    </div>
+
+    <a
+      routerLink="/students"
+      [queryParams]="{ action: 'add' }"
+      class="px-4 py-2.5 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition flex items-center gap-2 w-fit"
+    >
+      <i class="ri-user-add-line text-sm"></i>
+      <span>New Admission Form</span>
+    </a>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+    <div class="relative flex-1 max-w-md">
+      <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Search applicant name, app number, parent..."
+        class="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-blue-500 transition"
+      />
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        (click)="statusFilter.set('ALL')"
+        [class.bg-blue-600]="statusFilter() === 'ALL'"
+        [class.text-white]="statusFilter() === 'ALL'"
+        class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+      >
+        All Inquiries
+      </button>
+      <button
+        (click)="statusFilter.set('NEW')"
+        [class.bg-blue-600]="statusFilter() === 'NEW'"
+        [class.text-white]="statusFilter() === 'NEW'"
+        class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+      >
+        New
+      </button>
+      <button
+        (click)="statusFilter.set('VERIFIED')"
+        [class.bg-blue-600]="statusFilter() === 'VERIFIED'"
+        [class.text-white]="statusFilter() === 'VERIFIED'"
+        class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+      >
+        Verified
+      </button>
+      <button
+        (click)="statusFilter.set('ENROLLED')"
+        [class.bg-blue-600]="statusFilter() === 'ENROLLED'"
+        [class.text-white]="statusFilter() === 'ENROLLED'"
+        class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+      >
+        Enrolled
+      </button>
+    </div>
+  </div>
+
+  <!-- Inquiries Table -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+          <tr>
+            <th class="py-3 px-4">Application No</th>
+            <th class="py-3 px-4">Candidate Name</th>
+            <th class="py-3 px-4">Applied Class</th>
+            <th class="py-3 px-4">Parent / Guardian</th>
+            <th class="py-3 px-4">Date</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (inq of filteredInquiries(); track inq.id) {
+            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4 font-mono font-bold text-blue-600">{{ inq.appNumber }}</td>
+              <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">{{ inq.studentName }}</td>
+              <td class="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300">{{ inq.appliedClass }}</td>
+              <td class="py-3 px-4">
+                <span class="block font-medium">{{ inq.parentName }}</span>
+                <span class="text-slate-400 text-[11px]">{{ inq.mobile }}</span>
+              </td>
+              <td class="py-3 px-4 text-slate-500">{{ inq.inquiryDate }}</td>
+              <td class="py-3 px-4">
+                <span
+                  [class.bg-blue-100]="inq.status === 'NEW'"
+                  [class.text-blue-700]="inq.status === 'NEW'"
+                  [class.bg-amber-100]="inq.status === 'VERIFIED'"
+                  [class.text-amber-700]="inq.status === 'VERIFIED'"
+                  [class.bg-emerald-100]="inq.status === 'ENROLLED'"
+                  [class.text-emerald-700]="inq.status === 'ENROLLED'"
+                  class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                >
+                  {{ inq.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                  @if (inq.status === 'NEW') {
+                    <button
+                      (click)="updateStatus(inq.id, 'VERIFIED')"
+                      class="px-2.5 py-1 font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-blue-600"
+                    >
+                      Verify Docs
+                    </button>
+                  }
+                  @if (inq.status === 'VERIFIED') {
+                    <button
+                      (click)="updateStatus(inq.id, 'ENROLLED')"
+                      class="px-2.5 py-1 font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                      Enroll Student
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
